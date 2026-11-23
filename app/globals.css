@@ -1,0 +1,431 @@
+/**
+ * The token layer and the global ground, ported from the WIN design system
+ * (`asistente-reclamos/apps/web/app/globals.css`).
+ *
+ * Every colour, size, radius and glass recipe the app uses is declared once
+ * here. Names that live in a Tailwind namespace sit in `@theme`; everything
+ * else stays in `:root` and is exposed by reference through `@theme inline`,
+ * so the opaque `@supports` fallback at the bottom still reaches the glass.
+ *
+ * Additions for this demo (not in the reference): the RFM segment colours, the
+ * lead tier plates and the score scale used by heatmaps.
+ */
+
+@import "tailwindcss";
+
+:root {
+  /* ------------------------------------------------------------------ brand */
+  --win-orange: #ff5a0a;
+  --win-orange-deep: #d64a05;
+  --win-black: #0f0908;
+  --win-yellow: #ffc200;
+  --win-logotype: #301d19;
+  --win-white: #ffffff;
+
+  /* --------------------------------------------------------------- sidebar */
+  --sidebar-top: #e95a10;
+  --sidebar-bottom: #b9460d;
+  --sidebar-wash: rgba(255, 255, 255, 0.2);
+  --sidebar-tint: rgba(255, 255, 255, 0.1);
+  --sidebar-shade: rgba(15, 9, 8, 0.14);
+  --sidebar-edge: rgba(255, 255, 255, 0.14);
+  --sidebar-ink-muted: rgba(255, 255, 255, 0.9);
+  --sidebar-scrim: rgba(15, 9, 8, 0.48);
+  --sidebar-shadow: 12px 0 40px rgba(15, 9, 8, 0.28);
+  --sidebar-cast: 4px 0 24px rgba(124, 45, 18, 0.14);
+  --sidebar-w: 256px;
+
+  /* ---------------------------------------------------------- app ground */
+  --app-ground-cream: #fff6dc;
+  --app-ground-amber: #fce3ad;
+  --app-ground-peach: #fdecd8;
+  --app-ground: linear-gradient(
+    135deg,
+    var(--app-ground-cream) 0%,
+    var(--app-ground-amber) 50%,
+    var(--app-ground-peach) 100%
+  );
+
+  /* ------------------------------------------------------- ground and ink */
+  --ground: #faf8f7;
+  --ink: var(--win-black);
+  --ink-muted: #6b625f;
+  --ink-faint: #a8a09d;
+  --ink-on-dark: var(--win-white);
+  --ink-on-dark-muted: #b8aeaa;
+
+  /* ----------------------------------------------------------------- lines */
+  --line: #e8e2df;
+  --line-strong: #d5cfcc;
+  --line-hair: #f1ecea;
+  --track: #efe9e6;
+
+  /* --------------------------------------------------------- status tints */
+  --tint-ready-bg: #e7f3e8;
+  --tint-ready-ink: #1b5e20;
+  --tint-progress-bg: #fff1e3;
+  --tint-progress-ink: #8a4b00;
+  --tint-failed-bg: #fbe9e7;
+  --tint-failed-ink: #8c1d18;
+  --tint-neutral-bg: #f4f0ee;
+  --tint-neutral-ink: var(--ink-muted);
+  --tint-note-bg: #fff9e8;
+  --tint-note-line: #ffe9a8;
+  --tint-note-ink: #6b4f00;
+  --tint-info-bg: #e8f1fc;
+  --tint-info-ink: #1d4f8f;
+  --tint-orange-bg: #fff1e3;
+  --tint-orange-bg-strong: #ffe0c4;
+
+  /* ----------------------------------------------------------------- tiles */
+  --tile-focal: #ffeee4;
+  --tile-focal-edge: inset 0 3px 0 var(--win-orange);
+  --tile-finding: var(--win-white);
+  --tile-voice: #fff7dd;
+  --tile-lift:
+    0 0 0 1px rgba(48, 29, 25, 0.05),
+    0 1px 2px rgba(48, 29, 25, 0.06),
+    0 6px 16px -4px rgba(48, 29, 25, 0.1);
+  --tile-hairline: rgba(48, 29, 25, 0.09);
+
+  /* -------------------------------------------------------------- data viz */
+  /* Reference palette's first slots, kept in order (colour-blind safety). */
+  --viz-1: #2a78d6;
+  --viz-2: #eb6834;
+  --viz-3: #1baf7a;
+  --viz-4: #eda100;
+  --viz-5: #e87ba4;
+  --viz-muted: var(--ink-faint);
+  --viz-total: var(--ink-muted);
+  --viz-grid: var(--line-hair);
+  --viz-axis: var(--line-strong);
+
+  /* RFM segments: a segment keeps its colour on every chart. */
+  --seg-platinum: #3d4a5c;
+  --seg-gold: #e0a100;
+  --seg-silver: #9aa4ae;
+  --seg-monitor: #2a78d6;
+  --seg-risk: #d4483b;
+
+  /* ---------------------------------------------------------------- motion */
+  --motion-fast: 120ms;
+  --motion-surface: 220ms;
+  --measure-prose: 64ch;
+
+  /* ----------------------------------------------------------------- glass */
+  --glass-surface: rgba(255, 255, 255, 0.74);
+  --glass-chrome: rgba(255, 255, 255, 0.62);
+  --glass-inset: rgba(255, 255, 255, 0.55);
+  --glass-dark: rgba(15, 9, 8, 0.76);
+  --glass-dark-card: rgba(48, 29, 25, 0.9);
+  --glass-edge: rgba(255, 255, 255, 0.72);
+  --glass-blur-surface: blur(18px) saturate(135%);
+  --glass-blur-chrome: blur(22px) saturate(150%);
+
+  --halo-orange: radial-gradient(900px 620px at 88% -8%, rgba(255, 90, 10, 0.2), transparent 62%);
+  --halo-yellow: radial-gradient(820px 720px at -12% 38%, rgba(255, 194, 0, 0.15), transparent 62%);
+
+  /* ------------------------------------------------------------------ type */
+  --weight-light: 300;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-display: 400;
+  --text-h1-leading: var(--text-h1--line-height);
+  --text-h2-leading: var(--text-h2--line-height);
+
+  /* -------------------------------------------------------------- controls */
+  --control-xs: 32px;
+  --control-sm: 36px;
+  --control-md: 44px;
+  --control-lg: 52px;
+  --focus-ring: 0 0 0 3px rgba(255, 90, 10, 0.28);
+
+  /* ---------------------------------------------------------------- space */
+  --space-3xs: 4px;
+  --space-2xs: 6px;
+  --space-xs: 8px;
+  --space-sm: 10px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 20px;
+  --space-2xl: 24px;
+  --space-3xl: 28px;
+  --space-4xl: 32px;
+  --space-5xl: 40px;
+  --space-6xl: 48px;
+  --space-7xl: 64px;
+  --space-8xl: 72px;
+}
+
+@theme {
+  --font-display: var(--font-panton), "Segoe UI", system-ui, sans-serif;
+  --font-body: var(--font-tommy), "Segoe UI", system-ui, sans-serif;
+
+  --text-hero: 40px;
+  --text-hero--line-height: 1.08;
+  --text-h1: 28px;
+  --text-h1--line-height: 1.12;
+  --text-h2: 20px;
+  --text-h2--line-height: 1.2;
+  --text-h3: 17px;
+
+  --text-lead: 19px;
+  --text-body-lg: 17px;
+  --text-cta: 16px;
+  --text-body: 15px;
+  --text-label: 14px;
+  --text-meta: 13px;
+  --text-micro: 12px;
+  --text-figure: 32px;
+  --text-figure-hero: 48px;
+
+  --leading-body: 1.55;
+  --leading-tight: 1.5;
+
+  --tracking-display: 0.01em;
+  --tracking-claim: 0.16em;
+  --tracking-eyebrow: 0.07em;
+
+  --radius-chip: 3px;
+  --radius-control: 4px;
+  --radius-field: 6px;
+  --radius-panel: 8px;
+  --radius-card: 12px;
+  --radius-pill: 999px;
+
+  --shadow-surface: 0 8px 32px rgba(15, 9, 8, 0.07);
+  --shadow-notice: 0 6px 24px rgba(15, 9, 8, 0.06);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-win-orange: var(--win-orange);
+  --color-win-orange-deep: var(--win-orange-deep);
+  --color-win-black: var(--win-black);
+  --color-win-yellow: var(--win-yellow);
+  --color-win-logotype: var(--win-logotype);
+  --color-win-white: var(--win-white);
+
+  --color-ground: var(--ground);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-faint: var(--ink-faint);
+  --color-ink-on-dark: var(--ink-on-dark);
+  --color-ink-on-dark-muted: var(--ink-on-dark-muted);
+
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-line-hair: var(--line-hair);
+  --color-track: var(--track);
+
+  --color-tint-ready-bg: var(--tint-ready-bg);
+  --color-tint-ready-ink: var(--tint-ready-ink);
+  --color-tint-progress-bg: var(--tint-progress-bg);
+  --color-tint-progress-ink: var(--tint-progress-ink);
+  --color-tint-failed-bg: var(--tint-failed-bg);
+  --color-tint-failed-ink: var(--tint-failed-ink);
+  --color-tint-neutral-bg: var(--tint-neutral-bg);
+  --color-tint-neutral-ink: var(--tint-neutral-ink);
+  --color-tint-note-bg: var(--tint-note-bg);
+  --color-tint-note-line: var(--tint-note-line);
+  --color-tint-note-ink: var(--tint-note-ink);
+  --color-tint-info-bg: var(--tint-info-bg);
+  --color-tint-info-ink: var(--tint-info-ink);
+  --color-tint-orange-bg: var(--tint-orange-bg);
+  --color-tint-orange-bg-strong: var(--tint-orange-bg-strong);
+
+  --color-tile-focal: var(--tile-focal);
+  --color-tile-finding: var(--tile-finding);
+  --color-tile-voice: var(--tile-voice);
+  --color-tile-hairline: var(--tile-hairline);
+  --shadow-tile: var(--tile-lift);
+  --inset-shadow-focal: var(--tile-focal-edge);
+
+  --color-glass-surface: var(--glass-surface);
+  --color-glass-chrome: var(--glass-chrome);
+  --color-glass-inset: var(--glass-inset);
+  --color-glass-dark: var(--glass-dark);
+  --color-glass-dark-card: var(--glass-dark-card);
+  --color-glass-edge: var(--glass-edge);
+
+  --color-viz-1: var(--viz-1);
+  --color-viz-2: var(--viz-2);
+  --color-viz-3: var(--viz-3);
+  --color-viz-4: var(--viz-4);
+  --color-viz-5: var(--viz-5);
+  --color-viz-muted: var(--viz-muted);
+  --color-viz-axis: var(--viz-axis);
+  --color-viz-grid: var(--viz-grid);
+
+  --color-seg-platinum: var(--seg-platinum);
+  --color-seg-gold: var(--seg-gold);
+  --color-seg-silver: var(--seg-silver);
+  --color-seg-monitor: var(--seg-monitor);
+  --color-seg-risk: var(--seg-risk);
+
+  /* Both faces synthesise anything above their top weight. */
+  --font-weight-semibold: initial;
+  --font-weight-bold: initial;
+  --font-weight-extrabold: initial;
+  --font-weight-black: initial;
+
+  --spacing-3xs: var(--space-3xs);
+  --spacing-2xs: var(--space-2xs);
+  --spacing-xs: var(--space-xs);
+  --spacing-sm: var(--space-sm);
+  --spacing-md: var(--space-md);
+  --spacing-lg: var(--space-lg);
+  --spacing-xl: var(--space-xl);
+  --spacing-2xl: var(--space-2xl);
+  --spacing-3xl: var(--space-3xl);
+  --spacing-4xl: var(--space-4xl);
+  --spacing-5xl: var(--space-5xl);
+  --spacing-6xl: var(--space-6xl);
+  --spacing-7xl: var(--space-7xl);
+  --spacing-8xl: var(--space-8xl);
+}
+
+/*
+ * Base rules live in `@layer base` (after Tailwind's preflight), so any utility
+ * on an element — `text-white` on a link, `font-body` on an h3 — still wins.
+ */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    font-family: var(--font-body);
+    font-weight: var(--weight-regular);
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+    color: var(--ink);
+    background-color: var(--ground);
+    background-image: var(--halo-orange), var(--halo-yellow);
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Panton is caps-only; the transform keeps the fallback the same shape. */
+  h1,
+  h2,
+  h3 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: var(--weight-display);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-display);
+    color: var(--ink);
+  }
+
+  h1 {
+    font-size: var(--text-h1);
+    line-height: var(--text-h1-leading);
+  }
+
+  h2 {
+    font-size: var(--text-h2);
+    line-height: var(--text-h2-leading);
+  }
+
+  h3 {
+    font-size: var(--text-h3);
+    line-height: var(--text-h2-leading);
+  }
+
+  p {
+    margin: 0;
+    text-wrap: pretty;
+  }
+
+  a {
+    color: var(--win-orange-deep);
+    font-weight: var(--weight-medium);
+    text-decoration: none;
+  }
+
+  a:hover {
+    color: var(--win-orange-deep);
+    text-decoration: underline;
+  }
+
+  ::placeholder {
+    color: var(--ink-faint);
+    opacity: 1;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--win-orange);
+    outline-offset: 2px;
+  }
+
+  img,
+  svg {
+    max-width: 100%;
+  }
+
+  table {
+    border-collapse: collapse;
+  }
+}
+
+/* The fake audio player's progress and the trainer's "listening" pulse. */
+@keyframes win-pulse {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+/* A new live-coaching tip settles in. */
+@keyframes coach-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --glass-surface: rgba(255, 255, 255, 0.96);
+    --glass-chrome: rgba(255, 255, 255, 0.94);
+    --glass-inset: rgba(255, 255, 255, 0.92);
+    --glass-dark: rgba(15, 9, 8, 0.96);
+    --glass-dark-card: rgba(48, 29, 25, 0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

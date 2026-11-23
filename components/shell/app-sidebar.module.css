@@ -1,0 +1,274 @@
+/*
+ * The WIN sidebar, ported from the reference shell. Wide screens: a sticky
+ * column as tall as the screen. Narrow screens (900px and under): a strip with
+ * a ☰ button, and the same panel as a drawer over the page.
+ */
+.sidebar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  align-self: start;
+  height: 100dvh;
+  color: var(--win-white);
+  box-shadow: var(--sidebar-cast);
+}
+
+.strip,
+.backdrop {
+  display: none;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-xl) var(--space-md) var(--space-lg);
+  background: linear-gradient(
+    180deg,
+    var(--sidebar-top) 0%,
+    var(--sidebar-top) 45%,
+    var(--sidebar-bottom) 100%
+  );
+}
+
+.top {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: 0 var(--space-3xs) var(--space-lg);
+  border-bottom: 1px solid var(--sidebar-edge);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.logoTile {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-card);
+  background: var(--win-white);
+}
+
+.logo {
+  width: 32px;
+  height: auto;
+}
+
+.product {
+  min-width: 0;
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-body);
+  line-height: 1.2;
+  letter-spacing: var(--tracking-display);
+  text-transform: uppercase;
+  color: var(--win-white);
+}
+
+.role {
+  display: block;
+  padding: var(--space-3xs) var(--space-md);
+  border-radius: var(--radius-panel);
+  background: var(--sidebar-tint);
+  font-size: var(--text-meta);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-tight);
+  text-align: center;
+  color: var(--win-white);
+}
+
+.nav {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: var(--space-lg);
+  padding-top: var(--space-lg);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3xs);
+}
+
+.sectionLabel {
+  padding-inline: var(--space-md);
+  padding-bottom: var(--space-3xs);
+  font-size: var(--text-micro);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+  color: var(--sidebar-ink-muted);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  min-height: var(--control-sm);
+  padding-inline: var(--space-md);
+  border-radius: var(--radius-panel);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  color: var(--win-white);
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+
+.item:hover {
+  background: var(--sidebar-shade);
+  color: var(--win-white);
+  text-decoration: none;
+}
+
+.item:focus-visible,
+.toggle:focus-visible {
+  outline: 2px solid var(--win-white);
+  outline-offset: 2px;
+}
+
+.active,
+.active:hover {
+  background: var(--sidebar-wash);
+  box-shadow: inset 3px 0 0 var(--win-white);
+}
+
+.icon {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+}
+
+.account {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin-top: var(--space-xl);
+  padding-top: var(--space-lg);
+  border-top: 1px solid var(--sidebar-edge);
+}
+
+.simulated {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-card);
+  background: var(--sidebar-tint);
+  font-size: var(--text-micro);
+  line-height: 1.4;
+}
+
+.simulatedTitle {
+  display: block;
+  font-size: var(--text-meta);
+  font-weight: var(--weight-medium);
+}
+
+.simulatedBody {
+  display: block;
+  color: var(--sidebar-ink-muted);
+}
+
+.footer {
+  font-size: var(--text-micro);
+  text-align: center;
+  color: var(--sidebar-ink-muted);
+}
+
+@media (max-width: 900px) {
+  .sidebar {
+    height: auto;
+    box-shadow: none;
+  }
+
+  .strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+    height: var(--space-7xl);
+    padding-inline: var(--space-lg);
+    background: var(--sidebar-top);
+  }
+
+  .toggle {
+    position: relative;
+    z-index: 3;
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: var(--control-md);
+    height: var(--control-md);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-panel);
+    background: var(--sidebar-tint);
+    color: var(--win-white);
+    cursor: pointer;
+  }
+
+  .toggleIcon {
+    width: 22px;
+    height: 22px;
+  }
+
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    display: block;
+    background: var(--sidebar-scrim);
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity var(--motion-surface) var(--ease-out),
+      visibility 0s linear var(--motion-surface);
+  }
+
+  .panel {
+    position: fixed;
+    inset-block: 0;
+    left: 0;
+    z-index: 2;
+    width: min(300px, calc(100vw - var(--space-7xl)));
+    height: 100dvh;
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition:
+      transform var(--motion-surface) var(--ease-out),
+      visibility 0s linear var(--motion-surface);
+  }
+
+  .open .backdrop {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity var(--motion-surface) var(--ease-out);
+  }
+
+  .open .panel {
+    transform: none;
+    visibility: visible;
+    box-shadow: var(--sidebar-shadow);
+    transition: transform var(--motion-surface) var(--ease-out);
+  }
+}
