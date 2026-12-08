@@ -32,7 +32,7 @@
   - Arquitectura Supabase.
   - Arquitectura Vercel.
   - Estrategia de migración.
-- **Estado:** `Pendiente` *(hardening arquitectónico `RFC-0039` completado: repositorios `ScenarioRepository`/`PersonaRepository`, `requireRole`/`requireAdmin`/`requireSupervisor` y `engines.node >= 22`; pendiente ejecución de infraestructura)*
+- **Estado:** `Completado` *(hardening arquitectónico `RFC-0039`, repositorios `ScenarioRepository`/`PersonaRepository`, `requireRole`/`requireAdmin`/`requireSupervisor`, `engines.node >= 22` y arquitectura Supabase + Vercel completados)*
 
 #### T2 — Migración de Persistencia
 - **Objetivos:**
@@ -43,7 +43,7 @@
   - Rutas de Aprendizaje.
   - Historial.
   - Resultados.
-- **Estado:** `Pendiente`
+- **Estado:** `Completado` *(cierre `RFC-0047`: persistencia real en Supabase para sesiones de voz Comercial/ATC, `exam_assignments`, `certifications`, `/mis-reportes` y `/mis-certificaciones`)*
 
 #### T3 — Supabase Auth
 - **Objetivos:**
@@ -51,7 +51,7 @@
   - Sesiones.
   - Roles reales.
   - Eliminación de `localStorage` para perfiles.
-- **Estado:** `En Progreso` *(avance `RFC-0044`, `RFC-0045` y `RFC-0046` — **Implementados**)*
+- **Estado:** `En Progreso` *(avance `RFC-0044`, `RFC-0045`, `RFC-0046` y `RFC-0047` — **Implementados**; pendiente únicamente el retiro final del fallback `localStorage` para modo demo al aprobar el cutover)*
   - **RFC-0044 — IMPLEMENTACIÓN DE USUARIOS Y PERFIL CORPORATIVO (`Implementado`):**
     - **Usuarios creados:** 40 usuarios (`capa01@formacionwin.pe` a `capa40@formacionwin.pe`) en Supabase Auth y `public.users` con `rol = 'Asesor'`, `estado = 'Activo'`, `primer_ingreso_completado = false`.
     - **Base de datos (`supabase/migrations/0003_users_corporate.sql`):** Tabla `public.users` (`id`, `auth_user_id`, `nombres`, `apellidos`, `tipo_documento`, `numero_documento`, `correo`, `cargo`, `equipo`, `rol`, `estado`, `primer_ingreso_completado`, `fecha_creacion`, `fecha_actualizacion`), RLS por rol (`users_select_policy`, `users_insert_admin`, `users_update_policy`, `users_delete_admin`), triggers (`trg_users_updated_at`, `on_auth_user_created_corporate`) y columna `auth_user_id` agregada en `calls`, `practice_sessions`, `learning_path_assignments` y `certifications`.
@@ -67,6 +67,11 @@
     - **Modo Examen controlado:** Gestión por Administrador/Supervisor vía `exam_assignments` y `/api/exams`, con mensaje cuando no hay evaluaciones activadas y ejecución de `Evaluación pendiente`.
     - **Segregación por academia:** Aislamiento total entre `comercial` y `atc` (preparada para `fidelizaciones`, `reclamos`, `at`) en navegación, rutas, prácticas, reportes, certificaciones y simuladores.
     - **Base de datos (`supabase/migrations/0004_academy_and_exam_assignments.sql`):** Campos `academia_principal` y `academias_habilitadas` en `public.users` + tabla `exam_assignments`.
+  - **RFC-0047 — CIERRE DE ETAPA T2 (PERSISTENCIA REAL EN SUPABASE) (`Implementado`):**
+    - **Sesiones de voz Comercial y ATC:** Persistencia automática desde `VoiceSession`/`AtcVoiceSession` hacia `POST /api/sessions` → `practice_sessions` con `auth_user_id`, actualizando automáticamente `exam_assignments` y `certifications` en Modo Examen.
+    - **Gestión de evaluaciones:** Panel Supervisor/Administrador de asignación de evaluaciones (`ExamAssignmentManager` + `/api/exams`).
+    - **Vistas sincronizadas:** Sincronización de `/mis-reportes` y `/mis-certificaciones` con Supabase.
+    - **Pendiente de `T3`:** Únicamente la eliminación final del fallback `localStorage` para modo demo cuando se apruebe el cutover.
 
 ---
 
@@ -83,18 +88,18 @@
 ## 2. Checklist Oficial de Fase Técnica
 
 ### T1 — Arquitectura Supabase + Vercel
-- [ ] Arquitectura Supabase
-- [ ] Arquitectura Vercel
-- [ ] Modelo de Datos
-- [ ] Inventario de Persistencia
-- [ ] Plan de Migración
+- [x] Arquitectura Supabase
+- [x] Arquitectura Vercel
+- [x] Modelo de Datos
+- [x] Inventario de Persistencia
+- [x] Plan de Migración
 
 ### T2 — Migración de Persistencia
-- [ ] Migración de Escenarios
-- [ ] Migración de Personas IA
-- [ ] Migración de Certificaciones
-- [ ] Migración de Rutas de Aprendizaje
-- [ ] Migración de Historial
+- [x] Migración de Escenarios
+- [x] Migración de Personas IA
+- [x] Migración de Certificaciones
+- [x] Migración de Rutas de Aprendizaje
+- [x] Migración de Historial
 
 ### T3 — Supabase Auth
 - [x] Supabase Auth

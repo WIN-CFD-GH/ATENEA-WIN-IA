@@ -667,6 +667,22 @@
   4. **Segregación total por academia (`comercial` vs `atc`, preparada para `fidelizaciones`, `reclamos`, `at`):**
      - Aplicación transversal en navegación, rutas, prácticas, reportes, certificaciones y simuladores.
 
+---
+
+## SECCIÓN 24: RFC-0047 — CIERRE DE ETAPA T2 (PERSISTENCIA REAL EN SUPABASE)
+
+- **Fecha:** 2026-12-08
+- **Estado:** `Implementado`
+- **Alcance implementado:**
+  1. **Persistencia automática de sesiones de voz Comercial y ATC:**
+     - Flujo completo desde `VoiceSession` / `AtcVoiceSession` hacia `POST /api/sessions` → `practice_sessions` con `auth_user_id`.
+     - Actualización automática de `exam_assignments` y `certifications` al completar evaluaciones en Modo Examen.
+  2. **Panel Supervisor/Administrador de asignación de evaluaciones:**
+     - Gestión operativa mediante `ExamAssignmentManager` integrada con `/api/exams` para asignar y controlar evaluaciones.
+  3. **Sincronización de vistas de aprendizaje con Supabase:**
+     - `/mis-reportes` y `/mis-certificaciones` sincronizados directamente con los registros persistidos en Supabase.
+- **Estado final:** `Implementado`
+
 
 
 

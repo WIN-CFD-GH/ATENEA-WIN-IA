@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/card";
 import { Meter } from "@/components/ui/meter";
 import { Notice } from "@/components/ui/notice";
 import type { AtcCoachResponse } from "@/lib/coach/atc-types";
+import { atcWeightedScore } from "@/lib/domain/atc-rubric";
 import type { AtcScenario } from "@/lib/domain/atc-trainer";
 import type { PracticeTurn } from "@/lib/domain/trainer";
 import { formatClock } from "@/lib/format";
@@ -119,6 +120,7 @@ function AtcVoiceSessionInner({ scenario, voiceReady, voiceLabel, exampleReportI
   const durationRef = useRef(0);
   const conversationIdRef = useRef<string | null>(null);
   const surveyClosingRef = useRef(false);
+  const persistedReportRef = useRef(false);
   const transcriptEndRef = useRef<HTMLLIElement>(null);
 
   const setPhaseSync = useCallback((next: Phase) => {
@@ -333,6 +335,7 @@ function AtcVoiceSessionInner({ scenario, voiceReady, voiceLabel, exampleReportI
     setCoachError(null);
     setGreetingTimedOut(false);
     setGreetingCountdown(4);
+    persistedReportRef.current = false;
     setPhaseSync({ kind: "preparing" });
 
     try {
@@ -369,6 +372,37 @@ function AtcVoiceSessionInner({ scenario, voiceReady, voiceLabel, exampleReportI
       setPhaseSync({ kind: "blocked", reason: "connection" });
     }
   }, [conversation, scenario.id, setPhaseSync, voiceReady]);
+
+  useEffect(() => {
+    if (phase.kind !== "report" || persistedReportRef.current) return;
+    persistedReportRef.current = true;
+    const overallScore = atcWeightedScore(phase.evaluation.scores);
+    void fetch("/api/sessions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        academy: "atc",
+        mode: practiceMode,
+        scenarioId: scenario.id,
+        durationSec: phase.durationSec,
+        outcome: phase.evaluation.outcome,
+        overallScore,
+        transcript: phase.transcript,
+        evaluation: phase.evaluation.scores,
+        improvements: phase.evaluation.improvements,
+        coachingSummary: {
+          used: effectiveCoachingOn,
+          tipsShown: coachTip ? 1 : 0,
+        },
+      }),
+    })
+      .then((res) => {
+        if (!res.ok && res.status === 503) return;
+      })
+      .catch(() => {
+        // Fail silently so demo mode never breaks.
+      });
+  }, [phase, practiceMode, scenario.id, effectiveCoachingOn, coachTip]);
 
   if (phase.kind === "report") {
     return (

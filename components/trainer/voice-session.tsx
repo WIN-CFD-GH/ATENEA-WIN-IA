@@ -12,7 +12,7 @@ import { Card } from "@/components/ui/card";
 import { Meter } from "@/components/ui/meter";
 import { Notice } from "@/components/ui/notice";
 import type { CoachTurn } from "@/lib/coach/types";
-import type { ScoreMap } from "@/lib/domain/rubric";
+import { weightedScore, type ScoreMap } from "@/lib/domain/rubric";
 import type { Persona, PracticeTurn } from "@/lib/domain/trainer";
 import { formatClock } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -124,6 +124,7 @@ function VoiceSessionInner({ persona, voiceReady, voiceLabel, advisors, defaultA
   const startedAtRef = useRef<number | null>(null);
   const durationRef = useRef(0);
   const conversationIdRef = useRef<string | null>(null);
+  const persistedReportRef = useRef(false);
   const transcriptEndRef = useRef<HTMLLIElement>(null);
 
   // Live coaching: a playbook tip after each prospect turn, never blocking the call.
@@ -353,6 +354,7 @@ function VoiceSessionInner({ persona, voiceReady, voiceLabel, advisors, defaultA
     setElapsed(0);
     startedAtRef.current = null;
     conversationIdRef.current = null;
+    persistedReportRef.current = false;
     resetCoach();
     go({ kind: "preparing" });
 
@@ -403,6 +405,36 @@ function VoiceSessionInner({ persona, voiceReady, voiceLabel, advisors, defaultA
   }, [go, resetCoach]);
 
   const advisor = advisors.find((item) => item.id === advisorId) ?? advisors[0];
+
+  useEffect(() => {
+    if (phase.kind !== "report" || persistedReportRef.current) return;
+    persistedReportRef.current = true;
+    const overallScore = weightedScore(phase.evaluation.scores);
+    void fetch("/api/sessions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        academy: "comercial",
+        mode: practiceMode,
+        advisorId,
+        personaId: persona.id,
+        durationSec: phase.durationSec,
+        outcome: phase.evaluation.outcome,
+        overallScore,
+        transcript: phase.transcript,
+        evaluation: phase.evaluation.scores,
+        improvements: phase.evaluation.improvements,
+        coachingSummary,
+      }),
+    })
+      .then((res) => {
+        if (!res.ok && res.status === 503) return;
+      })
+      .catch(() => {
+        // Fail silently so demo mode never breaks.
+      });
+  }, [phase, practiceMode, advisorId, persona.id, coachingSummary]);
+
   const detection = useMemo(() => detectCriteria(turns.filter((turn) => turn.role === "advisor").map((turn) => turn.text)), [turns]);
 
   if (phase.kind === "report" && advisor !== undefined) {

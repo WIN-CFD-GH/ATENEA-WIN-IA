@@ -1,7 +1,9 @@
 "use client";
 
 import { ArrowRight, Award } from "lucide-react";
+import { useMemo } from "react";
 
+import { useRole } from "@/components/auth/role-context";
 import {
   AcademyFilter,
   useAccessibleAcademies,
@@ -12,7 +14,10 @@ import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { TABLE } from "@/components/ui/table";
-import type { CertificationStatus } from "@/lib/domain/learning-paths";
+import type {
+  CertificationRecord,
+  CertificationStatus,
+} from "@/lib/domain/learning-paths";
 import { ADVISOR_CERTIFICATIONS } from "@/lib/mock/learning-paths";
 import { cn } from "@/lib/utils";
 
@@ -23,7 +28,12 @@ const STATUS_TONE: Record<CertificationStatus, BadgeTone> = {
   Vencida: "failed",
 };
 
-export function MisCertificacionesView() {
+export function MisCertificacionesView({
+  initialCertifications,
+}: {
+  initialCertifications?: readonly CertificationRecord[];
+}) {
+  const { isAuthenticated, advisorId } = useRole();
   const {
     accessibleAcademies,
     selectedAcademy,
@@ -31,7 +41,16 @@ export function MisCertificacionesView() {
     matchesAcademy,
   } = useAccessibleAcademies(["comercial", "atc"]);
 
-  const visibleCertifications = ADVISOR_CERTIFICATIONS.filter((cert) =>
+  const advisorCertifications = useMemo(() => {
+    const source = initialCertifications ?? ADVISOR_CERTIFICATIONS;
+    if (!isAuthenticated || !advisorId) return source;
+    const matching = source.filter(
+      (cert) => !cert.advisorId || cert.advisorId === advisorId,
+    );
+    return matching.length > 0 ? matching : source;
+  }, [initialCertifications, isAuthenticated, advisorId]);
+
+  const visibleCertifications = advisorCertifications.filter((cert) =>
     matchesAcademy(cert.academy),
   );
 
@@ -107,17 +126,25 @@ export function MisCertificacionesView() {
               </tr>
             </thead>
             <tbody>
-              {visibleCertifications.map((cert) => (
-                <tr key={cert.id} className={TABLE.row}>
-                  <td className={cn(TABLE.td, "font-medium text-ink")}>{cert.name}</td>
-                  <td className={TABLE.td}>{cert.academyLabel}</td>
-                  <td className={TABLE.td}>{cert.level}</td>
-                  <td className={cn(TABLE.td, "text-ink-muted")}>{cert.date}</td>
-                  <td className={TABLE.td}>
-                    <Badge tone={STATUS_TONE[cert.status]}>{cert.status}</Badge>
+              {visibleCertifications.length === 0 ? (
+                <tr className={TABLE.row}>
+                  <td colSpan={5} className={cn(TABLE.td, "text-ink-muted")}>
+                    No hay certificaciones registradas para esta selección.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                visibleCertifications.map((cert) => (
+                  <tr key={cert.id} className={TABLE.row}>
+                    <td className={cn(TABLE.td, "font-medium text-ink")}>{cert.name}</td>
+                    <td className={TABLE.td}>{cert.academyLabel}</td>
+                    <td className={TABLE.td}>{cert.level}</td>
+                    <td className={cn(TABLE.td, "text-ink-muted")}>{cert.date}</td>
+                    <td className={TABLE.td}>
+                      <Badge tone={STATUS_TONE[cert.status]}>{cert.status}</Badge>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

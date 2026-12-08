@@ -1,6 +1,7 @@
 import { ArrowRight, ClipboardCheck } from "lucide-react";
 import type { Metadata } from "next";
 
+import { ExamAssignmentManager } from "@/components/admin/exam-assignment-manager";
 import { RoleGuard } from "@/components/auth/role-guard";
 import { ScorePill } from "@/components/shared/domain-badges";
 import { Badge } from "@/components/ui/badge";
@@ -81,6 +82,8 @@ export default function SupervisorAsignacionesPage() {
           </table>
         </div>
       </Card>
+
+      <ExamAssignmentManager className="mt-xl" />
     </RoleGuard>
   );
 }

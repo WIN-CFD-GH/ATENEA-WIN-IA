@@ -26,9 +26,20 @@ function readOptionalString(value: unknown): string | null {
   return trimmed ? trimmed : null;
 }
 
-export async function GET(): Promise<Response> {
+export type ExamAdvisorUser = {
+  auth_user_id: string | null;
+  correo: string;
+  nombres: string | null;
+  apellidos: string | null;
+  academia_principal: string | null;
+};
+
+export async function GET(request: Request): Promise<Response> {
+  const url = new URL(request.url);
+  const includeUsers = url.searchParams.get("includeUsers") === "1";
+
   if (!supabaseConfigured()) {
-    return jsonResponse({ exams: [] }, 200);
+    return jsonResponse(includeUsers ? { exams: [], users: [] } : { exams: [] }, 200);
   }
 
   const supabase = await createSupabaseServerClient();
@@ -69,12 +80,43 @@ export async function GET(): Promise<Response> {
   if (error) {
     // Gracefully return empty list if migration hasn't been applied yet.
     if (error.code === "42P01") {
-      return jsonResponse({ exams: [] }, 200);
+      return jsonResponse(
+        includeUsers && isManager ? { exams: [], users: [] } : { exams: [] },
+        200,
+      );
     }
     return jsonResponse({ error: error.message, exams: [] }, 500);
   }
 
-  return jsonResponse({ exams: (exams ?? []) as ExamAssignmentItem[] }, 200);
+  let users: ExamAdvisorUser[] | undefined;
+  if (includeUsers && isManager) {
+    const { data: advisorUsers, error: usersError } = await db
+      .from("users")
+      .select("auth_user_id, correo, nombres, apellidos, academia_principal")
+      .eq("rol", "Asesor")
+      .eq("estado", "Activo")
+      .order("nombres", { ascending: true });
+
+    if (usersError) {
+      return jsonResponse(
+        {
+          error: usersError.message,
+          exams: (exams ?? []) as ExamAssignmentItem[],
+          users: [],
+        },
+        500,
+      );
+    }
+
+    users = (advisorUsers ?? []) as ExamAdvisorUser[];
+  }
+
+  return jsonResponse(
+    users !== undefined
+      ? { exams: (exams ?? []) as ExamAssignmentItem[], users }
+      : { exams: (exams ?? []) as ExamAssignmentItem[] },
+    200,
+  );
 }
 
 export async function POST(request: Request): Promise<Response> {

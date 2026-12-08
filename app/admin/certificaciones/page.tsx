@@ -1,6 +1,7 @@
 import { Award } from "lucide-react";
 import type { Metadata } from "next";
 
+import { ExamAssignmentManager } from "@/components/admin/exam-assignment-manager";
 import { RoleGuard } from "@/components/auth/role-guard";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -60,6 +61,8 @@ export default function AdminCertificacionesPage() {
           </table>
         </div>
       </Card>
+
+      <ExamAssignmentManager className="mt-xl" />
     </RoleGuard>
   );
 }

@@ -1,3 +1,4 @@
+import { ACADEMY_LABELS, normalizeAcademiesList, normalizeAcademy } from "@/lib/auth/academies";
 import { getAtcPracticeSessions, getPracticeSessions } from "@/lib/data/repository";
 import { supabaseAdminConfigured, supabaseConfigured } from "@/lib/supabase/env";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
@@ -35,17 +36,81 @@ export async function GET(request: Request): Promise<Response> {
     ? createSupabaseAdminClient()
     : await createSupabaseServerClient();
 
+  let authUserId: string | null = null;
+  let isAsesor = false;
+  let allowedAcademies: string[] | null = null;
+  let profileAdvisorId: string | null = null;
+
+  if (supabaseConfigured()) {
+    try {
+      const serverClient = await createSupabaseServerClient();
+      const {
+        data: { user },
+      } = await serverClient.auth.getUser();
+      if (user) {
+        authUserId = user.id;
+        const [{ data: corporateUser }, { data: profile }] = await Promise.all([
+          supabase
+            .from("users")
+            .select("rol, academias_habilitadas, academia_principal")
+            .eq("auth_user_id", user.id)
+            .maybeSingle(),
+          supabase
+            .from("profiles")
+            .select("advisor_id")
+            .eq("id", user.id)
+            .maybeSingle(),
+        ]);
+
+        if (profile && typeof profile.advisor_id === "string" && profile.advisor_id.trim()) {
+          profileAdvisorId = profile.advisor_id.trim();
+        }
+
+        if (corporateUser?.rol === "Asesor") {
+          isAsesor = true;
+          allowedAcademies = normalizeAcademiesList(
+            corporateUser.academias_habilitadas,
+            normalizeAcademy(corporateUser.academia_principal),
+          );
+        }
+      }
+    } catch {
+      // Ignore auth lookup errors and fall back to standard query.
+    }
+  }
+
   let query = supabase
     .from("practice_sessions")
     .select("*")
     .order("created_at", { ascending: false })
     .limit(limit);
 
-  if (academy && ALLOWED_ACADEMIES.has(academy)) {
-    query = query.eq("academy", academy);
-  }
-  if (advisorId) {
-    query = query.eq("advisor_id", advisorId);
+  if (isAsesor && authUserId && allowedAcademies) {
+    if (academy && ALLOWED_ACADEMIES.has(academy)) {
+      const normalizedAcademy = academy === "atencion-tecnologica" ? "at" : academy;
+      if (!allowedAcademies.includes(normalizedAcademy)) {
+        return Response.json(
+          { sessions: [], source: "supabase" },
+          { headers: { "Cache-Control": "no-store" } },
+        );
+      }
+      query = query.eq("academy", academy);
+    } else {
+      query = query.in("academy", allowedAcademies);
+    }
+
+    if (profileAdvisorId) {
+      query = query.or(`auth_user_id.eq.${authUserId},advisor_id.eq.${profileAdvisorId}`);
+    } else {
+      query = query.eq("auth_user_id", authUserId);
+    }
+  } else {
+    if (academy && ALLOWED_ACADEMIES.has(academy)) {
+      query = query.eq("academy", academy);
+    }
+    if (advisorId) {
+      query = query.eq("advisor_id", advisorId);
+    }
   }
 
   const { data, error } = await query;
@@ -117,9 +182,15 @@ export async function POST(request: Request): Promise<Response> {
           year: "numeric",
         });
 
+  let authUserId: string | null = null;
   let userId: string | null = null;
   let profileAdvisorId: string | null = null;
   let profileTeam: string | null = null;
+  let advisorName: string | null = null;
+
+  const writeClient = supabaseAdminConfigured()
+    ? createSupabaseAdminClient()
+    : await createSupabaseServerClient();
 
   if (supabaseConfigured()) {
     try {
@@ -128,15 +199,30 @@ export async function POST(request: Request): Promise<Response> {
         data: { user },
       } = await serverClient.auth.getUser();
       if (user) {
-        userId = user.id;
-        const { data: profile } = await serverClient
-          .from("profiles")
-          .select("advisor_id, team")
-          .eq("id", user.id)
-          .maybeSingle();
+        authUserId = user.id;
+        const [{ data: profile }, { data: corporateUser }] = await Promise.all([
+          writeClient
+            .from("profiles")
+            .select("id, advisor_id, team")
+            .eq("id", user.id)
+            .maybeSingle(),
+          writeClient
+            .from("users")
+            .select("nombres, apellidos, equipo")
+            .eq("auth_user_id", user.id)
+            .maybeSingle(),
+        ]);
         if (profile) {
+          userId = user.id;
           profileAdvisorId = typeof profile.advisor_id === "string" ? profile.advisor_id : null;
           profileTeam = typeof profile.team === "string" ? profile.team : null;
+        }
+        if (corporateUser) {
+          const fullName = `${corporateUser.nombres ?? ""} ${corporateUser.apellidos ?? ""}`.trim();
+          advisorName = fullName || null;
+          if (!profileTeam && typeof corporateUser.equipo === "string" && corporateUser.equipo.trim()) {
+            profileTeam = corporateUser.equipo.trim();
+          }
         }
       }
     } catch {
@@ -159,6 +245,7 @@ export async function POST(request: Request): Promise<Response> {
     academy,
     mode,
     advisor_id: advisorId,
+    auth_user_id: authUserId,
     user_id: userId,
     team,
     persona_id: typeof payload.personaId === "string" ? payload.personaId : null,
@@ -178,10 +265,6 @@ export async function POST(request: Request): Promise<Response> {
         : {},
   };
 
-  const writeClient = supabaseAdminConfigured()
-    ? createSupabaseAdminClient()
-    : await createSupabaseServerClient();
-
   const { data, error } = await writeClient
     .from("practice_sessions")
     .upsert(row, { onConflict: "id" })
@@ -190,6 +273,44 @@ export async function POST(request: Request): Promise<Response> {
 
   if (error) {
     return Response.json({ error: error.message, persisted: false }, { status: 500 });
+  }
+
+  if (mode === "exam" && overallScore !== null && authUserId !== null) {
+    const certAcademy = academy === "atencion-tecnologica" ? "at" : academy;
+    const certStatus = overallScore >= 80 ? "Aprobada" : "En curso";
+    const academyLabel =
+      ACADEMY_LABELS[certAcademy as keyof typeof ACADEMY_LABELS] ?? certAcademy;
+
+    try {
+      await writeClient
+        .from("exam_assignments")
+        .update({ status: "completed" })
+        .eq("auth_user_id", authUserId)
+        .eq("academy", certAcademy)
+        .in("status", ["pending", "in_progress"]);
+
+      await writeClient.from("certifications").upsert(
+        {
+          id: `cert-${certAcademy}-${authUserId}`,
+          name: `Certificación ${academyLabel}`,
+          academy: certAcademy,
+          academy_label: academyLabel,
+          level: "Evaluación oficial",
+          advisor_id: advisorId,
+          user_id: userId,
+          auth_user_id: authUserId,
+          team,
+          advisor_name: advisorName,
+          status: certStatus,
+          score: overallScore,
+          practice_session_id: data.id,
+          issued_date: certStatus === "Aprobada" ? new Date().toISOString().slice(0, 10) : null,
+        },
+        { onConflict: "id" },
+      );
+    } catch {
+      // Non-fatal: practice_sessions row is already persisted.
+    }
   }
 
   return Response.json(
