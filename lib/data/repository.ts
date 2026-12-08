@@ -12,7 +12,7 @@ import type {
   LearningModule,
   LearningPath,
 } from "@/lib/domain/learning-paths";
-import type { CriterionScore, RubricCriterionId } from "@/lib/domain/rubric";
+import { type CriterionScore, type RubricCriterionId, toScoreMap } from "@/lib/domain/rubric";
 import type {
   Difficulty,
   HiddenInfo,
@@ -531,24 +531,8 @@ export async function getAdvisors(): Promise<Advisor[]> {
       initials: makeInitials(row.full_name || "Asesor"),
       team: (row.team as AdvisorTeam) || "Calling Inbound",
       tenureMonths: row.tenure_months ?? 0,
-      realScores: {
-        saludo: 0,
-        descubrimiento: 0,
-        "calificacion-rfm": 0,
-        "presentacion-win": 0,
-        "manejo-objeciones": 0,
-        cierre: 0,
-        cumplimiento: 0,
-      },
-      practiceScores: {
-        saludo: 0,
-        descubrimiento: 0,
-        "calificacion-rfm": 0,
-        "presentacion-win": 0,
-        "manejo-objeciones": 0,
-        cierre: 0,
-        cumplimiento: 0,
-      },
+      realScores: toScoreMap([]),
+      practiceScores: toScoreMap([]),
       trend: [],
       callsAnalyzed: 0,
       conversion: 0,
