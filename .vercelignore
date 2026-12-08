@@ -1,0 +1,14 @@
+# Exclude large media, office documents, local artifacts, and root docs from Vercel deployments
+# Keeps conocimiento/atc/manuales-procesos/**/*.md and **/*.txt needed by /api/evaluate/atc
+conocimiento/atc/llamadas/**
+*.wav
+*.mp3
+*.m4a
+*.docx
+*.pdf
+*.xlsx
+index.html
+odd/
+node_modules_broken*
+*.tsbuildinfo
+/*.md

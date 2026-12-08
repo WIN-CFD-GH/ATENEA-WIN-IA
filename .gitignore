@@ -1,0 +1,29 @@
+# Node / Next.js
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# Local env and runtime state
+.env
+.env.*
+!.env.example
+.atl/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Local runtime data
+.data/
+
+# Workspace hygiene, media, and conflict files
+node_modules_broken*
+conocimiento/atc/llamadas/**
+*.wav
+*.mp3
+*.m4a
+*-jleoni.*
