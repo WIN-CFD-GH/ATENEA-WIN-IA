@@ -1,0 +1,560 @@
+{
+  "schemaVersion": 2,
+  "updatedAt": "2026-12-04T19:38:14.760Z",
+  "scenarios": [
+    {
+      "id": "atc-atc-facturacion-compleja-v2",
+      "name": "ATC - Facturación Compleja",
+      "academy": "atc",
+      "category": "Facturación",
+      "managementType": "Facturación",
+      "objective": "Resolver consulta compleja de facturación y prorrateo",
+      "expectedOutcome": "Cliente comprende el detalle del recibo",
+      "difficulty": "avanzado",
+      "initialHostility": 3,
+      "maxHostility": 6,
+      "hostilityBehavior": "escalates",
+      "protocolIds": [
+        "proto-facturacion",
+        "proto-validacion"
+      ],
+      "rubricIds": [
+        "rub-saludo",
+        "rub-empatia",
+        "rub-validacion",
+        "rub-cierre"
+      ],
+      "linkedPersonaIds": [
+        "atc-cliente-molesto"
+      ],
+      "status": "activo",
+      "version": 2,
+      "parentScenarioId": "atc-atc-facturacion-compleja",
+      "source": "custom",
+      "updatedAt": "2026-12-04T19:38:14.760Z"
+    },
+    {
+      "id": "atc-atc-facturacion-compleja-copia",
+      "name": "ATC - Facturación Compleja (Copia)",
+      "academy": "atc",
+      "category": "Facturación",
+      "managementType": "Facturación",
+      "objective": "Resolver consulta compleja de facturación y prorrateo",
+      "expectedOutcome": "Cliente comprende el detalle del recibo",
+      "difficulty": "avanzado",
+      "initialHostility": 3,
+      "maxHostility": 6,
+      "hostilityBehavior": "escalates",
+      "protocolIds": [
+        "proto-facturacion",
+        "proto-validacion"
+      ],
+      "rubricIds": [
+        "rub-saludo",
+        "rub-empatia",
+        "rub-validacion",
+        "rub-cierre"
+      ],
+      "linkedPersonaIds": [
+        "atc-cliente-molesto"
+      ],
+      "status": "activo",
+      "version": 1,
+      "parentScenarioId": "atc-atc-facturacion-compleja",
+      "source": "custom",
+      "updatedAt": "2026-12-04T19:38:14.647Z"
+    },
+    {
+      "id": "atc-atc-facturacion-compleja",
+      "name": "ATC - Facturación Compleja",
+      "academy": "atc",
+      "category": "Facturación",
+      "managementType": "Facturación",
+      "objective": "Resolver consulta compleja de facturación y prorrateo",
+      "expectedOutcome": "Cliente comprende el detalle del recibo",
+      "difficulty": "avanzado",
+      "initialHostility": 3,
+      "maxHostility": 6,
+      "hostilityBehavior": "escalates",
+      "protocolIds": [
+        "proto-facturacion",
+        "proto-validacion"
+      ],
+      "rubricIds": [
+        "rub-saludo",
+        "rub-empatia",
+        "rub-validacion",
+        "rub-cierre"
+      ],
+      "linkedPersonaIds": [
+        "atc-cliente-molesto"
+      ],
+      "status": "activo",
+      "version": 1,
+      "source": "custom",
+      "updatedAt": "2026-12-04T19:38:14.720Z"
+    },
+    {
+      "id": "com-per-precio",
+      "name": "Marisol Huanca",
+      "academy": "comercial",
+      "category": "Sensible al precio",
+      "managementType": "Sensible al precio",
+      "objective": "Llenó el formulario de la campaña “Precio Imbatible”. Tiene internet con otro operador. Vive con su esposo y dos hijos en edad escolar.",
+      "expectedOutcome": "Que el asesor compare el costo total del año con lo que paga hoy y confirme por escrito que la instalación no tiene costo.",
+      "difficulty": "intermedio",
+      "initialHostility": 2,
+      "maxHostility": 4,
+      "hostilityBehavior": "decreases",
+      "protocolIds": [
+        "proto-venta-consultiva"
+      ],
+      "rubricIds": [
+        "rub-saludo",
+        "rub-descubrimiento",
+        "rub-objeciones",
+        "rub-cierre"
+      ],
+      "linkedPersonaIds": [
+        "com-cliente-precio",
+        "com-cliente-competencia"
+      ],
+      "status": "activo",
+      "version": 1,
+      "source": "seed",
+      "updatedAt": "2026-12-04T19:38:14.365Z"
+    },
+    {
+      "id": "com-per-competencia",
+      "name": "Fernando Aguirre",
+      "academy": "comercial",
+      "category": "Viene de la competencia",
+      "managementType": "Viene de la competencia",
+      "objective": "Cliente de otro operador desde hace 5 años. Escribió por WhatsApp preguntando si WIN es “fibra de verdad”.",
+      "expectedOutcome": "Que el asesor pregunte qué valora del servicio actual, ofrezca Fibra 1000 + WIN TV con los partidos y no hable mal de Movistar.",
+      "difficulty": "avanzado",
+      "initialHostility": 3,
+      "maxHostility": 5,
+      "hostilityBehavior": "decreases",
+      "protocolIds": [
+        "proto-venta-consultiva"
+      ],
+      "rubricIds": [
+        "rub-saludo",
+        "rub-descubrimiento",
+        "rub-objeciones",
+        "rub-cierre"
+      ],
+      "linkedPersonaIds": [
+        "com-cliente-precio",
+        "com-cliente-competencia"
+      ],
+      "status": "activo",
+      "version": 1,
+      "source": "seed",
+      "updatedAt": "2026-12-04T19:38:14.365Z"
+    },
+    {
+      "id": "com-per-indeciso",
+      "name": "Gladys Romero",
+      "academy": "comercial",
+      "category": "Indeciso",
+      "managementType": "Indeciso",
+      "objective": "Consultó cobertura en la web. Vive con su hija, que trabaja desde casa.",
+      "expectedOutcome": "Que el asesor incluya a la hija (o agende una hora con ella) y explique la instalación paso a paso, sin apurarla.",
+      "difficulty": "basico",
+      "initialHostility": 2,
+      "maxHostility": 3,
+      "hostilityBehavior": "decreases",
+      "protocolIds": [
+        "proto-venta-consultiva"
+      ],
+      "rubricIds": [
+        "rub-saludo",
+        "rub-descubrimiento",
+        "rub-objeciones",
+        "rub-cierre"
+      ],
+      "linkedPersonaIds": [
+        "com-cliente-precio",
+        "com-cliente-competencia"
+      ],
+      "status": "activo",
+      "version": 1,
+      "source": "seed",
+      "updatedAt": "2026-12-04T19:38:14.365Z"
+    },
+    {
+      "id": "com-per-remoto",
+      "name": "Andrés Valdivia",
+      "academy": "comercial",
+      "category": "Profesional remoto que exige velocidad",
+      "managementType": "Profesional remoto que exige velocidad",
+      "objective": "Desarrollador de software para una empresa extranjera. Llegó por Google buscando “fibra simétrica Lima”.",
+      "expectedOutcome": "Datos concretos (subida simétrica, soporte 24/7 con visita sin costo) y una propuesta de IP fija; rechaza respuestas vagas.",
+      "difficulty": "avanzado",
+      "initialHostility": 3,
+      "maxHostility": 5,
+      "hostilityBehavior": "decreases",
+      "protocolIds": [
+        "proto-venta-consultiva"
+      ],
+      "rubricIds": [
+        "rub-saludo",
+        "rub-descubrimiento",
+        "rub-objeciones",
+        "rub-cierre"
+      ],
+      "linkedPersonaIds": [
+        "com-cliente-precio",
+        "com-cliente-competencia"
+      ],
+      "status": "activo",
+      "version": 1,
+      "source": "seed",
+      "updatedAt": "2026-12-04T19:38:14.365Z"
+    },
+    {
+      "id": "com-per-generado-2304",
+      "name": "Ricardo B.",
+      "academy": "comercial",
+      "category": "Decide en pareja (generado desde llamada perdida)",
+      "managementType": "Decide en pareja (generado desde llamada perdida)",
+      "objective": "Consultó por 600 Mbps en la web. Hoy tiene 100 Mbps con otro operador y su esposa edita videos desde casa.",
+      "expectedOutcome": "Que el asesor proponga una llamada con la esposa a una hora concreta y garantice que el servicio actual sigue activo hasta la instalación.",
+      "difficulty": "intermedio",
+      "initialHostility": 2,
+      "maxHostility": 4,
+      "hostilityBehavior": "decreases",
+      "protocolIds": [
+        "proto-venta-consultiva"
+      ],
+      "rubricIds": [
+        "rub-saludo",
+        "rub-descubrimiento",
+        "rub-objeciones",
+        "rub-cierre"
+      ],
+      "linkedPersonaIds": [
+        "com-cliente-precio",
+        "com-cliente-competencia"
+      ],
+      "status": "activo",
+      "version": 1,
+      "source": "seed",
+      "updatedAt": "2026-12-04T19:38:14.365Z"
+    },
+    {
+      "id": "atc-facturacion",
+      "name": "Facturación",
+      "academy": "atc",
+      "category": "Facturación",
+      "managementType": "Facturación",
+      "objective": "Consultas sobre ciclo de facturación, recibo emitido con monto distinto al esperado, medios de pago y ajuste por Nota de Crédito.",
+      "expectedOutcome": "Que el asesor valide su identidad, explique que escalará a Facturación para Nota de Crédito en máximo 48 horas (si corresponde error), indique el ciclo 12/28 o App Mi WIN/Mi Portal, confirme con pregunta cerrada y derive a encuesta.",
+      "difficulty": "avanzado",
+      "initialHostility": 1,
+      "maxHostility": 5,
+      "hostilityBehavior": "escalates",
+      "protocolIds": [
+        "proto-facturacion",
+        "proto-validacion",
+        "proto-encuesta"
+      ],
+      "rubricIds": [
+        "rub-saludo",
+        "rub-empatia",
+        "rub-validacion",
+        "rub-cierre"
+      ],
+      "linkedPersonaIds": [
+        "atc-cliente-colaborativo",
+        "atc-cliente-molesto",
+        "atc-cliente-hostil"
+      ],
+      "status": "activo",
+      "version": 1,
+      "source": "seed",
+      "updatedAt": "2026-12-04T19:38:14.365Z"
+    },
+    {
+      "id": "atc-consulta-saldo",
+      "name": "Consulta de saldo / deuda",
+      "academy": "atc",
+      "category": "Consulta de saldo / deuda",
+      "managementType": "Consulta de saldo / deuda",
+      "objective": "Validación de monto pendiente, servicio suspendido por falta de pago que no figura en CRM, medios de pago y plazo de reconexión (24 h).",
+      "expectedOutcome": "Que el asesor valide identidad, informe el monto/vencimiento y canales de pago con código de abonado, aclare que la reconexión toma máximo 24 horas tras regularizar, aplique pregunta cerrada y derive a encuesta.",
+      "difficulty": "avanzado",
+      "initialHostility": 1,
+      "maxHostility": 5,
+      "hostilityBehavior": "escalates",
+      "protocolIds": [
+        "proto-validacion",
+        "proto-encuesta"
+      ],
+      "rubricIds": [
+        "rub-saludo",
+        "rub-empatia",
+        "rub-validacion",
+        "rub-cierre"
+      ],
+      "linkedPersonaIds": [
+        "atc-cliente-colaborativo",
+        "atc-cliente-molesto"
+      ],
+      "status": "activo",
+      "version": 1,
+      "source": "seed",
+      "updatedAt": "2026-12-04T19:38:14.365Z"
+    },
+    {
+      "id": "atc-cambio-plan",
+      "name": "Cambio de plan / oferta",
+      "academy": "atc",
+      "category": "Cambio de plan / oferta",
+      "managementType": "Cambio de plan / oferta",
+      "objective": "Solicitud de upgrade o downgrade, advertencia sobre cambio de condición de equipos Mesh/Winbox en comodato y fecha de ejecución (01 del próximo mes o 48 h).",
+      "expectedOutcome": "Que el asesor advierta sobre modificación de beneficios/Mesh en comodato (puede pasar a alquiler o perderse), explique que aplica desde el 01 del próximo mes (o 48 h en upgrade), valide identidad y entregue código de CRM antes de derivar a encuesta.",
+      "difficulty": "avanzado",
+      "initialHostility": 1,
+      "maxHostility": 5,
+      "hostilityBehavior": "escalates",
+      "protocolIds": [
+        "proto-validacion",
+        "proto-encuesta"
+      ],
+      "rubricIds": [
+        "rub-saludo",
+        "rub-empatia",
+        "rub-validacion",
+        "rub-cierre"
+      ],
+      "linkedPersonaIds": [
+        "atc-cliente-colaborativo",
+        "atc-cliente-molesto"
+      ],
+      "status": "activo",
+      "version": 1,
+      "source": "seed",
+      "updatedAt": "2026-12-04T19:38:14.365Z"
+    },
+    {
+      "id": "atc-informacion-general",
+      "name": "Información general",
+      "academy": "atc",
+      "category": "Información general",
+      "managementType": "Información general",
+      "objective": "Consultas informativas sobre medios de pago, cobertura 2.4 GHz vs. 5 GHz, cambio de clave WiFi y uso de App Mi WIN / Mi Portal WIN.",
+      "expectedOutcome": "Que el asesor NO realice esperas innecesarias ni pida validación confidencial innecesaria, explique sin tecnicismos, oriente en App Mi WIN, verifique comprensión con pregunta cerrada y derive a encuesta.",
+      "difficulty": "avanzado",
+      "initialHostility": 1,
+      "maxHostility": 5,
+      "hostilityBehavior": "escalates",
+      "protocolIds": [
+        "proto-validacion",
+        "proto-encuesta"
+      ],
+      "rubricIds": [
+        "rub-saludo",
+        "rub-empatia",
+        "rub-validacion",
+        "rub-cierre"
+      ],
+      "linkedPersonaIds": [
+        "atc-cliente-colaborativo",
+        "atc-cliente-molesto"
+      ],
+      "status": "activo",
+      "version": 1,
+      "source": "seed",
+      "updatedAt": "2026-12-04T19:38:14.365Z"
+    },
+    {
+      "id": "atc-validacion-identidad",
+      "name": "Validación de identidad / token",
+      "academy": "atc",
+      "category": "Validación de identidad / token",
+      "managementType": "Validación de identidad / token",
+      "objective": "Solicitud de variación o cambio de teléfono/correo donde el titular o un tercero debe superar preguntas de seguridad y código de 6 dígitos (máx. 3 intentos).",
+      "expectedOutcome": "Que el asesor aplique preguntas de validación completas, explique que previenen afectación por terceros si se resiste, solicite el dispositivo para el código de 6 dígitos, entregue código de solicitud CRM y cierre con encuesta.",
+      "difficulty": "avanzado",
+      "initialHostility": 1,
+      "maxHostility": 5,
+      "hostilityBehavior": "escalates",
+      "protocolIds": [
+        "proto-validacion",
+        "proto-encuesta"
+      ],
+      "rubricIds": [
+        "rub-saludo",
+        "rub-empatia",
+        "rub-validacion",
+        "rub-cierre"
+      ],
+      "linkedPersonaIds": [
+        "atc-cliente-colaborativo",
+        "atc-cliente-molesto"
+      ],
+      "status": "activo",
+      "version": 1,
+      "source": "seed",
+      "updatedAt": "2026-12-04T19:38:14.365Z"
+    },
+    {
+      "id": "atc-queja-reclamo",
+      "name": "Queja / Reclamo",
+      "academy": "atc",
+      "category": "Queja / Reclamo",
+      "managementType": "Queja / Reclamo",
+      "objective": "Cliente incómodo que pide registrar reclamo o Libro de Reclamaciones; requiere contención, sondeo previo, atención en línea (NO derivar a web) y validación completa.",
+      "expectedOutcome": "Que el asesor contenga con empatía, sondeé el inconveniente sin derivar a la web, valide los datos del titular, consulte si culminó el dictado de su solicitud, confirme comprensión y derive a encuesta.",
+      "difficulty": "avanzado",
+      "initialHostility": 1,
+      "maxHostility": 5,
+      "hostilityBehavior": "escalates",
+      "protocolIds": [
+        "proto-validacion",
+        "proto-encuesta"
+      ],
+      "rubricIds": [
+        "rub-saludo",
+        "rub-empatia",
+        "rub-validacion",
+        "rub-cierre"
+      ],
+      "linkedPersonaIds": [
+        "atc-cliente-colaborativo",
+        "atc-cliente-molesto"
+      ],
+      "status": "activo",
+      "version": 1,
+      "source": "seed",
+      "updatedAt": "2026-12-04T19:38:14.365Z"
+    },
+    {
+      "id": "atc-suspension-temporal",
+      "name": "Suspensión temporal",
+      "academy": "atc",
+      "category": "Suspensión temporal",
+      "managementType": "Suspensión temporal",
+      "objective": "Solicitud de suspensión temporal por viaje o motivo personal; control de plazo normativo OSIPTEL (mín. 15 días, máx. 60 días) e impacto en facturación.",
+      "expectedOutcome": "Que el asesor informe el plazo OSIPTEL (15 a 60 días), valide identidad y token de 6 dígitos, solicite fecha inicio/fin, explique el ajuste en recibo según corte del día 12, entregue código CRM y derive a encuesta.",
+      "difficulty": "avanzado",
+      "initialHostility": 1,
+      "maxHostility": 5,
+      "hostilityBehavior": "escalates",
+      "protocolIds": [
+        "proto-validacion",
+        "proto-encuesta"
+      ],
+      "rubricIds": [
+        "rub-saludo",
+        "rub-empatia",
+        "rub-validacion",
+        "rub-cierre"
+      ],
+      "linkedPersonaIds": [
+        "atc-cliente-colaborativo",
+        "atc-cliente-molesto"
+      ],
+      "status": "activo",
+      "version": 1,
+      "source": "seed",
+      "updatedAt": "2026-12-04T19:38:14.365Z"
+    },
+    {
+      "id": "atc-traslado",
+      "name": "Traslado",
+      "academy": "atc",
+      "category": "Traslado",
+      "managementType": "Traslado",
+      "objective": "Solicitud de mudanza/traslado: validación de cobertura en nueva dirección, piso máximo 7, plazo 24 h, costo S/ 1.00 o gestión en distrito con restricciones.",
+      "expectedOutcome": "Que el asesor valide identidad y token, solicite dirección exacta, tipo de vivienda, piso (máx. 7) y referencia, informe plazo (24 h) y costo (S/ 1.00), coordine horario si aplica, entregue código CRM y derive a encuesta.",
+      "difficulty": "avanzado",
+      "initialHostility": 1,
+      "maxHostility": 5,
+      "hostilityBehavior": "escalates",
+      "protocolIds": [
+        "proto-validacion",
+        "proto-encuesta"
+      ],
+      "rubricIds": [
+        "rub-saludo",
+        "rub-empatia",
+        "rub-validacion",
+        "rub-cierre"
+      ],
+      "linkedPersonaIds": [
+        "atc-cliente-colaborativo",
+        "atc-cliente-molesto"
+      ],
+      "status": "activo",
+      "version": 1,
+      "source": "seed",
+      "updatedAt": "2026-12-04T19:38:14.365Z"
+    },
+    {
+      "id": "atc-baja",
+      "name": "Baja",
+      "academy": "atc",
+      "category": "Baja",
+      "managementType": "Baja",
+      "objective": "Cliente que solicita cancelación del servicio; requiere contención, sondeo del motivo, horario de Fidelizaciones (L–S 9 a.m. a 9 p.m.), validación y speech de recojo de equipos.",
+      "expectedOutcome": "Que el asesor contenga con empatía, sondeé el inconveniente antes de transferir, valide identidad y token, aplique el protocolo de Fidelizaciones (transferencia 1 min o registro en horario L–S 9am–9pm) y cierre derivando a encuesta o transferencia.",
+      "difficulty": "avanzado",
+      "initialHostility": 1,
+      "maxHostility": 5,
+      "hostilityBehavior": "escalates",
+      "protocolIds": [
+        "proto-validacion",
+        "proto-encuesta"
+      ],
+      "rubricIds": [
+        "rub-saludo",
+        "rub-empatia",
+        "rub-validacion",
+        "rub-cierre"
+      ],
+      "linkedPersonaIds": [
+        "atc-cliente-colaborativo",
+        "atc-cliente-molesto"
+      ],
+      "status": "activo",
+      "version": 1,
+      "source": "seed",
+      "updatedAt": "2026-12-04T19:38:14.365Z"
+    },
+    {
+      "id": "atc-soporte-tecnico",
+      "name": "Soporte técnico (1ra Línea / DGO)",
+      "academy": "atc",
+      "category": "Soporte técnico (1ra Línea / DGO)",
+      "managementType": "Soporte técnico (1ra Línea / DGO)",
+      "objective": "Descartes de primera línea por lentitud, intermitencia, router Huawei/ONT o fallas en SVA DGO; validación, reinicio guiado y ticket/VT cuando amerita.",
+      "expectedOutcome": "Que el asesor valide identidad, realice descartes de 1ra línea sin tecnicismos (ONT/CTO), brinde solución o genere ticket/VT con código y SLA, verifique comprensión y derive a encuesta.",
+      "difficulty": "avanzado",
+      "initialHostility": 1,
+      "maxHostility": 5,
+      "hostilityBehavior": "escalates",
+      "protocolIds": [
+        "proto-validacion",
+        "proto-encuesta"
+      ],
+      "rubricIds": [
+        "rub-saludo",
+        "rub-empatia",
+        "rub-validacion",
+        "rub-cierre"
+      ],
+      "linkedPersonaIds": [
+        "atc-cliente-colaborativo",
+        "atc-cliente-molesto"
+      ],
+      "status": "activo",
+      "version": 1,
+      "source": "seed",
+      "updatedAt": "2026-12-04T19:38:14.365Z"
+    }
+  ]
+}
