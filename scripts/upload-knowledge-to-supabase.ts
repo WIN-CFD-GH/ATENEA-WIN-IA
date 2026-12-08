@@ -222,27 +222,54 @@ async function main(): Promise<void> {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  let storageSucceeded = 0;
-  let dbSucceeded = 0;
+  let loaded = 0;
+  let skipped = 0;
   const failures: Array<{ target: string; stage: "storage" | "database"; error: string }> = [];
+
+  // Pre-load existing records so we never overwrite or re-read already uploaded files.
+  const existingTargets = new Set<string>();
+  const { data: existingDocs, error: existingErr } = await supabase
+    .from("knowledge_documents")
+    .select("storage_bucket, storage_path");
+
+  if (existingErr) {
+    console.warn(`[WARN] No se pudo consultar knowledge_documents previos: ${existingErr.message}`);
+  } else {
+    for (const row of existingDocs ?? []) {
+      existingTargets.add(`${row.storage_bucket}/${row.storage_path}`);
+    }
+  }
 
   for (const item of inventory) {
     const target = `${item.storageBucket}/${item.storagePath}`;
+
+    if (existingTargets.has(target)) {
+      console.log(`[SKIP] ${target}: archivo ya existe`);
+      skipped += 1;
+      continue;
+    }
+
     const fileBuffer = readFileSync(item.localPath);
 
     const { error: storageError } = await supabase.storage
       .from(item.storageBucket)
       .upload(item.storagePath, fileBuffer, {
         contentType: item.mimeType,
-        upsert: true,
+        upsert: false,
       });
 
     if (storageError) {
+      const msg = storageError.message.toLowerCase();
+      const status = (storageError as { statusCode?: string | number }).statusCode;
+      if (status === 409 || status === "409" || msg.includes("already exists") || msg.includes("duplicate")) {
+        console.log(`[SKIP] ${target}: archivo ya existe`);
+        skipped += 1;
+        continue;
+      }
       console.error(`[FAIL:storage] ${target}: ${storageError.message}`);
       failures.push({ target, stage: "storage", error: storageError.message });
       continue;
     }
-    storageSucceeded += 1;
 
     const { error: dbError } = await supabase
       .from("knowledge_documents")
@@ -259,7 +286,7 @@ async function main(): Promise<void> {
           storage_path: item.storagePath,
           is_active: true,
         },
-        { onConflict: "storage_bucket,storage_path" },
+        { onConflict: "storage_bucket,storage_path", ignoreDuplicates: true },
       );
 
     if (dbError) {
@@ -267,15 +294,16 @@ async function main(): Promise<void> {
       failures.push({ target, stage: "database", error: dbError.message });
       continue;
     }
-    dbSucceeded += 1;
+
+    loaded += 1;
     console.log(`[OK] ${target}`);
   }
 
-  console.log("\nUpload Summary:");
-  console.log(`  Total files: ${inventory.length}`);
-  console.log(`  Storage uploaded: ${storageSucceeded}/${inventory.length}`);
-  console.log(`  Database upserted: ${dbSucceeded}/${inventory.length}`);
-  console.log(`  Failures: ${failures.length}`);
+  console.log("\nReporte de carga:");
+  console.log(`  Total evaluados: ${inventory.length}`);
+  console.log(`  Cargados: ${loaded}`);
+  console.log(`  Saltados: ${skipped}`);
+  console.log(`  Errores: ${failures.length}`);
 
   if (failures.length > 0) {
     process.exitCode = 1;
