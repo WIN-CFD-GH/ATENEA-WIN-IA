@@ -50,7 +50,7 @@ export function CoachPanel({ enabled, onToggle, live, state, adaptedLine = null 
           El coaching está desactivado. Actívalo para ver qué hacer y qué decir después de cada respuesta del prospecto.
         </p>
       ) : status === "unavailable" ? (
-        <p className="text-meta text-ink-muted">Coaching no disponible en este entorno. La llamada sigue funcionando con normalidad.</p>
+        <p className="text-meta text-ink-muted">Coaching IA aún no configurado. La llamada sigue funcionando con normalidad.</p>
       ) : tip === null ? (
         <p className="flex items-center gap-xs text-meta text-ink-muted">
           {status === "loading" ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : null}

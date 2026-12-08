@@ -48,6 +48,30 @@
   min-width: 0;
 }
 
+.brandToggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--radius-card);
+  transition: opacity var(--motion-fast) var(--ease-out);
+}
+
+.brandToggle:hover {
+  opacity: 0.9;
+}
+
+.brandToggle:focus-visible {
+  outline: 2px solid var(--win-white);
+  outline-offset: 4px;
+}
+
 .logoTile {
   display: inline-flex;
   flex-shrink: 0;
@@ -148,13 +172,69 @@
 .active,
 .active:hover {
   background: var(--sidebar-wash);
-  box-shadow: inset 3px 0 0 var(--win-white);
+  box-shadow: inset 3px 0 0 var(--win-orange);
 }
 
 .icon {
   flex-shrink: 0;
   width: 18px;
   height: 18px;
+}
+
+.collapsed .panel {
+  padding-inline: var(--space-xs);
+  align-items: center;
+}
+
+.collapsed .top {
+  align-items: center;
+  padding-inline: 0;
+  width: 100%;
+}
+
+.collapsed .product,
+.collapsed .role,
+.collapsed .sectionLabel,
+.collapsed .itemLabel,
+.collapsed .account {
+  display: none;
+}
+
+.collapsed .nav {
+  width: 100%;
+  align-items: center;
+}
+
+.collapsed .section,
+.collapsed .list {
+  width: 100%;
+  align-items: center;
+}
+
+.collapsed .item {
+  justify-content: center;
+  width: 44px;
+  min-height: 44px;
+  padding-inline: 0;
+  gap: 0;
+}
+
+@media (max-width: 900px) {
+  .collapsed .product,
+  .collapsed .role,
+  .collapsed .sectionLabel,
+  .collapsed .itemLabel,
+  .collapsed .account {
+    display: revert;
+  }
+
+  .collapsed .item {
+    justify-content: flex-start;
+    width: auto;
+    min-height: var(--control-sm);
+    padding-inline: var(--space-md);
+    gap: var(--space-md);
+  }
 }
 
 .account {

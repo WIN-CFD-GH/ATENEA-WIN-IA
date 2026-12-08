@@ -27,6 +27,7 @@ import { CoachPanel } from "./coach-panel";
 import { useAdaptedLine } from "./use-adapted-line";
 import { LiveChecklist } from "./live-checklist";
 import { DIFFICULTY_TONE, HiddenInfoPanel, PersonaHeading } from "./persona-card";
+import { PracticeModeSelector, usePracticeMode } from "./practice-mode-selector";
 import { useCoachingMode, useLiveCoach, type CoachingSummary } from "./use-live-coach";
 import { VoiceReport } from "./voice-report";
 
@@ -127,6 +128,8 @@ function VoiceSessionInner({ persona, voiceReady, voiceLabel, advisors, defaultA
 
   // Live coaching: a playbook tip after each prospect turn, never blocking the call.
   const [coachingOn, setCoachingOn] = useCoachingMode();
+  const [practiceMode] = usePracticeMode();
+  const effectiveCoachingOn = practiceMode === "training" && coachingOn;
   const [coachingSummary, setCoachingSummary] = useState<CoachingSummary>({ used: false, tipsShown: 0 });
   const getCoachTurns = useCallback(
     (): CoachTurn[] => turnsRef.current.map((turn) => ({ role: turn.role === "advisor" ? "advisor" : "customer", text: turn.text })),
@@ -506,7 +509,15 @@ function VoiceSessionInner({ persona, voiceReady, voiceLabel, advisors, defaultA
       </div>
 
       <div className="flex min-w-0 flex-col gap-xl">
-        <CoachPanel enabled={coachingOn} onToggle={toggleCoaching} live={inCall} state={coachState} adaptedLine={adaptedLine} />
+        <PracticeModeSelector compact />
+
+        {practiceMode === "exam" ? (
+          <Notice tone="note" title="Modo Examen activo">
+            Sin coaching, sin ayudas ni recomendaciones. Recibirás tu evaluación oficial y nota final certificable al finalizar.
+          </Notice>
+        ) : (
+          <CoachPanel enabled={effectiveCoachingOn} onToggle={toggleCoaching} live={inCall} state={coachState} adaptedLine={adaptedLine} />
+        )}
 
         <Card eyebrow="A quién llamas" title="Prospecto" action={<Badge tone={DIFFICULTY_TONE[persona.difficulty]}>{persona.difficulty}</Badge>}>
           <PersonaHeading persona={persona} />
@@ -545,14 +556,16 @@ function VoiceSessionInner({ persona, voiceReady, voiceLabel, advisors, defaultA
           </label>
         </Card>
 
-        <Card
-          eyebrow="Rúbrica en vivo"
-          title="Lo que ya cubriste"
-          description="Se marca al detectar señales en tus frases. La evaluación final la hace el evaluador al colgar."
-          action={<SameRubricChip />}
-        >
-          <LiveChecklist detection={detection} />
-        </Card>
+        {practiceMode === "training" ? (
+          <Card
+            eyebrow="Rúbrica en vivo"
+            title="Lo que ya cubriste"
+            description="Se marca al detectar señales en tus frases. La evaluación final la hace el evaluador al colgar."
+            action={<SameRubricChip />}
+          >
+            <LiveChecklist detection={detection} />
+          </Card>
+        ) : null}
       </div>
     </div>
   );

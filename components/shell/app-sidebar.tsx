@@ -1,17 +1,40 @@
 "use client";
 
-import { AudioLines, Drama, FlaskConical, House, Lightbulb, Menu, UsersRound, X, type LucideIcon } from "lucide-react";
+import {
+  AudioLines,
+  Award,
+  BookOpen,
+  ClipboardCheck,
+  ClipboardList,
+  Drama,
+  FileBarChart2,
+  FileText,
+  FlaskConical,
+  House,
+  Layers,
+  Lightbulb,
+  Menu,
+  Plug,
+  Settings,
+  Sparkles,
+  Trophy,
+  UserCog,
+  UsersRound,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { useRole } from "@/components/auth/role-context";
 import {
   APP_CONTENT_ID,
-  APP_NAV_ITEMS,
   NAV_SECTIONS,
   NAV_SECTION_LABELS,
   activeNavKey,
+  getNavItemsForRole,
   type AppNavItem,
   type NavIconKey,
   type NavSection,
@@ -26,26 +49,41 @@ const NAV_ICONS: Record<NavIconKey, LucideIcon> = {
   insights: Lightbulb,
   trainer: Drama,
   coaching: UsersRound,
+  practices: ClipboardList,
+  reports: FileBarChart2,
+  certifications: Award,
+  team: UsersRound,
+  assignments: ClipboardCheck,
+  ranking: Trophy,
+  protocols: FileText,
+  rubrics: Layers,
+  scenarios: Drama,
+  personas: Sparkles,
+  knowledge: BookOpen,
+  users: UserCog,
+  settings: Settings,
+  integrations: Plug,
 };
 
 const PANEL_ID = "app-sidebar-panel";
-const PRODUCT = "Roleplay WIN IA";
+const PRODUCT = "ATENEA · WIN IA";
 const DRAWER_QUERY = "(max-width: 900px)";
 const FOCUSABLE = "a[href], button:not([disabled])";
 
 /**
- * The WIN sidebar (ported from the reference shell, without the account block):
- * brand on top, the modules grouped by section, and the "datos simulados" notice
- * at the foot. On a narrow screen it becomes a strip with a ☰ button that opens
- * the same panel as a drawer; while open, the page column is inert.
+ * Sidebar corporativa con visibilidad controlada por rol (RFC-0019).
  */
 export function AppSidebar() {
   const pathname = usePathname() ?? "/";
+  const { role, roleDef } = useRole();
   const [openOn, setOpenOn] = useState<string | null>(null);
+  const [collapsed, setCollapsed] = useState(false);
   const open = openOn === pathname;
   const toggleRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  const activeKey = activeNavKey(pathname);
+
+  const roleItems = getNavItemsForRole(role);
+  const activeKey = activeNavKey(pathname, roleItems);
 
   const close = useCallback((returnFocus: boolean) => {
     setOpenOn(null);
@@ -78,7 +116,10 @@ export function AppSidebar() {
   const closeOnNavigation = useCallback(() => close(false), [close]);
 
   return (
-    <header className={cn(styles.sidebar, open && styles.open)}>
+    <header
+      data-collapsed={collapsed ? "true" : "false"}
+      className={cn(styles.sidebar, open && styles.open, collapsed && styles.collapsed)}
+    >
       <div className={styles.strip}>
         <Brand />
         <button
@@ -102,8 +143,12 @@ export function AppSidebar() {
 
       <div id={PANEL_ID} ref={panelRef} className={styles.panel}>
         <div className={styles.top}>
-          <Brand />
-          <span className={styles.role}>Generación Winner · Grupo 4</span>
+          <Brand
+            interactive
+            collapsed={collapsed}
+            onToggle={() => setCollapsed((prev) => !prev)}
+          />
+          <span className={styles.role}>{roleDef.modeLabel} · Generación Winner</span>
         </div>
 
         <nav aria-label="Navegación principal" className={styles.nav}>
@@ -111,7 +156,7 @@ export function AppSidebar() {
             <NavSectionList
               key={section}
               section={section}
-              items={APP_NAV_ITEMS.filter((item) => item.section === section)}
+              items={roleItems.filter((item) => item.section === section)}
               activeKey={activeKey}
               onNavigate={closeOnNavigation}
             />
@@ -135,9 +180,15 @@ export function AppSidebar() {
   );
 }
 
-function Brand() {
-  return (
-    <span className={styles.brand}>
+type BrandProps = {
+  interactive?: boolean;
+  collapsed?: boolean;
+  onToggle?: () => void;
+};
+
+function Brand({ interactive = false, collapsed = false, onToggle }: BrandProps) {
+  const content = (
+    <>
       <span className={styles.logoTile}>
         <Image
           src="/brand/win-logo.png"
@@ -149,8 +200,25 @@ function Brand() {
         />
       </span>
       <span className={styles.product}>{PRODUCT}</span>
-    </span>
+    </>
   );
+
+  if (interactive) {
+    return (
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={!collapsed}
+        aria-label={collapsed ? "Expandir menú lateral" : "Contraer menú lateral"}
+        title={collapsed ? "Expandir menú" : "Contraer menú"}
+        className={styles.brandToggle}
+      >
+        {content}
+      </button>
+    );
+  }
+
+  return <span className={styles.brand}>{content}</span>;
 }
 
 type NavSectionListProps = {
@@ -181,11 +249,13 @@ function NavSectionList({ section, items, activeKey, onNavigate }: NavSectionLis
               <Link
                 href={item.href}
                 aria-current={active ? "page" : undefined}
+                aria-label={item.label}
+                title={item.label}
                 className={cn(styles.item, active && styles.active)}
                 onClick={onNavigate}
               >
                 <Icon aria-hidden="true" className={styles.icon} />
-                <span>{item.label}</span>
+                <span className={styles.itemLabel}>{item.label}</span>
               </Link>
             </li>
           );
