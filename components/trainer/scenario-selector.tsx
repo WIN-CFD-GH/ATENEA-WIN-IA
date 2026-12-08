@@ -110,6 +110,7 @@ export function ScenarioSelector({
             <div className="pt-xs">
               <ButtonLink
                 href={scenario.href}
+                prefetch={false}
                 className="w-full justify-center"
                 icon={<ArrowRight aria-hidden="true" className="size-4" />}
               >

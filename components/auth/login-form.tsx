@@ -2,7 +2,6 @@
 
 import { ArrowLeft, Eye, EyeOff, Lock, Mail, ShieldCheck } from "lucide-react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -99,7 +98,6 @@ function mapSupabaseAuthError(message: string): string {
  * secundaria para captura de perfil en primer ingreso (Fase 2).
  */
 export function LoginForm() {
-  const router = useRouter();
   const [mode, setMode] = useState<"login" | "first-login">("login");
 
   // Estado de inicio de sesión
@@ -207,8 +205,7 @@ export function LoginForm() {
       }
 
       setAuthSuccess("Acceso verificado. Redirigiendo a ATENEA...");
-      router.push("/");
-      router.refresh();
+      window.location.assign("/");
     } catch {
       setAuthError(
         "Ocurrió un problema inesperado al validar tus credenciales. Inténtalo nuevamente.",
@@ -270,8 +267,7 @@ export function LoginForm() {
         tone: "info",
         message: "Perfil corporativo guardado correctamente. Redirigiendo a ATENEA...",
       });
-      router.push("/");
-      router.refresh();
+      window.location.assign("/");
     } catch {
       setProfileFeedback({
         tone: "note",

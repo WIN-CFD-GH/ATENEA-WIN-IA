@@ -138,9 +138,18 @@ export function RoleProvider({ children }: { children: ReactNode }) {
       void syncFromSupabase(session?.user?.id ?? null, session?.user?.email ?? null);
     });
 
+    function handleProfileUpdated() {
+      void supabase.auth.getUser().then(({ data }) => {
+        void syncFromSupabase(data.user?.id ?? null, data.user?.email ?? null);
+      });
+    }
+
+    window.addEventListener("atenea:profile-updated", handleProfileUpdated);
+
     return () => {
       active = false;
       subscription.unsubscribe();
+      window.removeEventListener("atenea:profile-updated", handleProfileUpdated);
     };
   }, []);
 

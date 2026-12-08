@@ -213,6 +213,7 @@ export function ProfileEditor() {
         tone: "info",
         message: "Tus datos corporativos se actualizaron correctamente.",
       });
+      window.dispatchEvent(new Event("atenea:profile-updated"));
       router.refresh();
     } catch {
       setFeedback({

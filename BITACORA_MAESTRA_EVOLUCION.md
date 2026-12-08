@@ -623,5 +623,31 @@
   - Validación de tipos y lint (`eslint` y `tsc --noEmit`) sin errores sobre los archivos de backend y frontend implementados.
 - **Estado final:** `Implementado`
 
+---
+
+## SECCIÓN 22: RFC-0045 — CORRECCIÓN DE SESIÓN EN SIMULACIONES DE VOZ
+
+- **Fecha:** 2026-12-08
+- **Estado:** `Implementado`
+- **Causa raíz:**
+  - La redirección `307` en [proxy.ts](file:///c:/Users/jhonn/OneDrive%20-%20winet/2.%20SERVIDOR%20LOCAL/ATENEA/roleplay-win-ia-main/proxy.ts) hacia `/login?completar=1` se emitía sin encabezado `Cache-Control: no-store`, por lo que el prefetch automático de `<Link>` en `ScenarioSelector` cacheaba la respuesta `307` en el Router Cache de Next.js.
+  - Adicionalmente, tras completar el perfil corporativo (`primer_ingreso_completado`), `LoginForm` ejecutaba una navegación soft con `router.push("/")`, preservando en memoria el estado cacheado previo y provocando rebotes hacia `/login?completar=1` al ingresar a las simulaciones de voz.
+- **Rutas afectadas:**
+  - `/entrenador`
+  - `/entrenador/sesion/*`
+  - `/entrenador-atc`
+  - `/entrenador-atc/sesion/*`
+- **Corrección aplicada:**
+  1. **Proxy SSR ([proxy.ts](file:///c:/Users/jhonn/OneDrive%20-%20winet/2.%20SERVIDOR%20LOCAL/ATENEA/roleplay-win-ia-main/proxy.ts)):** Incorporación de `Cache-Control: no-store` en las respuestas de redirección y lectura robusta del estado `primer_ingreso_completado` en `public.users`.
+  2. **Selector de escenarios ([scenario-selector.tsx](file:///c:/Users/jhonn/OneDrive%20-%20winet/2.%20SERVIDOR%20LOCAL/ATENEA/roleplay-win-ia-main/components/trainer/scenario-selector.tsx)):** Configuración de `prefetch={false}` en los `<Link>` de ingreso a simulaciones para evitar prefetch cacheado previo a la validación de sesión/perfil.
+  3. **Formulario de login ([login-form.tsx](file:///c:/Users/jhonn/OneDrive%20-%20winet/2.%20SERVIDOR%20LOCAL/ATENEA/roleplay-win-ia-main/components/auth/login-form.tsx)):** Reemplazo de `router.push("/")` por `window.location.assign("/")` tras completar el perfil corporativo (`primer_ingreso_completado`), garantizando recarga limpia de sesión y contexto.
+  4. **Sincronización de contexto ([profile-editor.tsx](file:///c:/Users/jhonn/OneDrive%20-%20winet/2.%20SERVIDOR%20LOCAL/ATENEA/roleplay-win-ia-main/components/auth/profile-editor.tsx) ↔ [role-context.tsx](file:///c:/Users/jhonn/OneDrive%20-%20winet/2.%20SERVIDOR%20LOCAL/ATENEA/roleplay-win-ia-main/components/auth/role-context.tsx)):** Emisión y escucha del evento `atenea:profile-updated` para refrescar de inmediato el estado del usuario autenticado en `RoleProvider`.
+- **Validaciones:**
+  - Simulación **Comercial por voz** (`/entrenador`, `/entrenador/sesion/*`).
+  - Simulación **ATC por voz** (`/entrenador-atc`, `/entrenador-atc/sesion/*`).
+  - Persistencia de sesión `auth.users` ↔ `public.users`.
+  - Cierre de sesión manual.
+
+
 
 

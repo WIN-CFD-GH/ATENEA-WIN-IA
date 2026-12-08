@@ -51,12 +51,17 @@
   - Sesiones.
   - Roles reales.
   - Eliminación de `localStorage` para perfiles.
-- **Estado:** `En Progreso` *(avance `RFC-0044` — **Implementado**)*
+- **Estado:** `En Progreso` *(avance `RFC-0044` y `RFC-0045` — **Implementados**)*
   - **RFC-0044 — IMPLEMENTACIÓN DE USUARIOS Y PERFIL CORPORATIVO (`Implementado`):**
     - **Usuarios creados:** 40 usuarios (`capa01@formacionwin.pe` a `capa40@formacionwin.pe`) en Supabase Auth y `public.users` con `rol = 'Asesor'`, `estado = 'Activo'`, `primer_ingreso_completado = false`.
     - **Base de datos (`supabase/migrations/0003_users_corporate.sql`):** Tabla `public.users` (`id`, `auth_user_id`, `nombres`, `apellidos`, `tipo_documento`, `numero_documento`, `correo`, `cargo`, `equipo`, `rol`, `estado`, `primer_ingreso_completado`, `fecha_creacion`, `fecha_actualizacion`), RLS por rol (`users_select_policy`, `users_insert_admin`, `users_update_policy`, `users_delete_admin`), triggers (`trg_users_updated_at`, `on_auth_user_created_corporate`) y columna `auth_user_id` agregada en `calls`, `practice_sessions`, `learning_path_assignments` y `certifications`.
     - **Flujo implementado:** `/login` (primer ingreso obligatorio), `/api/users/me` (`GET`/`PUT`), `/perfil` (edición de datos) y bloqueo en `proxy.ts` para rutas `/entrenador*` mientras `primer_ingreso_completado = false`.
     - **Validaciones:** Provisión de los 40 usuarios verificada en Supabase Auth y `public.users`, además de validación estática (`eslint` y `tsc --noEmit`). Pendiente únicamente el retiro definitivo del fallback `localStorage` para modo demo al completar el cutover de `T3`.
+  - **RFC-0045 — CORRECCIÓN DE SESIÓN EN SIMULACIONES DE VOZ (`Implementado`):**
+    - **Causa raíz:** Redirección `307` en `proxy.ts` sin `Cache-Control: no-store` cacheada por el prefetch de `<Link>` en `ScenarioSelector` y navegación soft `router.push("/")` en `LoginForm` tras completar el perfil corporativo (`primer_ingreso_completado`).
+    - **Rutas afectadas:** `/entrenador`, `/entrenador/sesion/*`, `/entrenador-atc`, `/entrenador-atc/sesion/*`.
+    - **Corrección aplicada:** `Cache-Control: no-store` y lectura robusta en `proxy.ts`, `prefetch={false}` en `components/trainer/scenario-selector.tsx`, `window.location.assign("/")` en `components/auth/login-form.tsx` y evento `atenea:profile-updated` entre `profile-editor.tsx` y `role-context.tsx`.
+    - **Validaciones:** Comercial por voz, ATC por voz, persistencia de sesión `auth.users` ↔ `public.users` y cierre de sesión manual.
 
 ---
 

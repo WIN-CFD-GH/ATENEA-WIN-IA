@@ -3,8 +3,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import {
   getSupabaseAnonKey,
   getSupabaseUrl,
+  supabaseAdminConfigured,
   supabaseConfigured,
 } from "@/lib/supabase/env";
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
 /**
  * Next.js 16 request proxy that refreshes the Supabase Auth session when configured.
@@ -42,7 +44,10 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   if (user && request.nextUrl.pathname.startsWith("/entrenador")) {
-    const { data: corporateUser, error } = await supabase
+    const profileClient = supabaseAdminConfigured()
+      ? createSupabaseAdminClient()
+      : supabase;
+    const { data: corporateUser, error } = await profileClient
       .from("users")
       .select("primer_ingreso_completado")
       .eq("auth_user_id", user.id)
@@ -53,6 +58,10 @@ export async function proxy(request: NextRequest) {
       redirectUrl.pathname = "/login";
       redirectUrl.search = "?completar=1";
       const redirectResponse = NextResponse.redirect(redirectUrl);
+      redirectResponse.headers.set(
+        "Cache-Control",
+        "no-store, no-cache, must-revalidate",
+      );
       response.cookies.getAll().forEach((cookie) => {
         redirectResponse.cookies.set(cookie);
       });
@@ -65,6 +74,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|api/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };
