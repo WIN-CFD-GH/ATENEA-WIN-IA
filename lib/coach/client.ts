@@ -40,8 +40,15 @@ export async function requestCoachTip(personaId: string, turns: readonly CoachTu
   } catch {
     return { ok: false, reason: signal?.aborted ? "aborted" : "network" };
   }
-  const body = (await response.json().catch(() => null)) as CoachResponse | CoachErrorBody | null;
+  const body = (await response.json().catch(() => null)) as
+    | CoachResponse
+    | CoachErrorBody
+    | { configured?: boolean; reason?: string; message?: string }
+    | null;
   if (signal?.aborted) return { ok: false, reason: "aborted" };
+  if (body !== null && "configured" in body && body.configured === false) {
+    return { ok: false, reason: "unavailable" };
+  }
   if (response.ok && body !== null && "primary" in body) {
     return { ok: true, tip: body, roundTripMs: Math.round(performance.now() - started) };
   }

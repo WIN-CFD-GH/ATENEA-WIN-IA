@@ -5,8 +5,46 @@
  * point decimals, "S/" for soles.
  */
 
-/** The demo's fixed "today". Nothing reads the real clock. */
-export const DEMO_TODAY_LABEL = "Lunes 19 de octubre de 2026";
+const SPANISH_WEEKDAYS = [
+  "Domingo",
+  "Lunes",
+  "Martes",
+  "Miércoles",
+  "Jueves",
+  "Viernes",
+  "Sábado",
+] as const;
+
+const SPANISH_MONTHS = [
+  "enero",
+  "febrero",
+  "marzo",
+  "abril",
+  "mayo",
+  "junio",
+  "julio",
+  "agosto",
+  "septiembre",
+  "octubre",
+  "noviembre",
+  "diciembre",
+] as const;
+
+/** Formatea una fecha en español local, ej. `"Martes 1 de diciembre de 2026"`. */
+export function formatSpanishDate(date: Date): string {
+  const weekday = SPANISH_WEEKDAYS[date.getDay()] ?? "";
+  const day = date.getDate();
+  const month = SPANISH_MONTHS[date.getMonth()] ?? "";
+  const year = date.getFullYear();
+  return `${weekday} ${day} de ${month} de ${year}`;
+}
+
+/** Formatea la hora local en formato 24h, ej. `"09:47"`. */
+export function formatLocalTime(date: Date): string {
+  const hours = date.getHours().toString().padStart(2, "0");
+  const minutes = date.getMinutes().toString().padStart(2, "0");
+  return `${hours}:${minutes}`;
+}
 
 function groupThousands(integer: string): string {
   return integer.replace(/\B(?=(\d{3})+(?!\d))/g, ",");

@@ -1,0 +1,27 @@
+{
+  "per-precio": {
+    "agentId": "agent_2301m5bje32neh6arc2a245a0rd5",
+    "voiceId": "dyTONAae6PhdRb3hMKPM",
+    "voiceName": "GW-G4 Marisol · Elena - Versátil, Natural, Cercana"
+  },
+  "per-competencia": {
+    "agentId": "agent_9001m5bjea8mfahv5aettmpaw1pa",
+    "voiceId": "CWdvtq55Epb6LRR5D3mM",
+    "voiceName": "GW-G4 Fernando · Franco - Deep, Wise and Calm"
+  },
+  "per-indeciso": {
+    "agentId": "agent_2301m5bjefc7e1ca2pt2bxep3p13",
+    "voiceId": "D3ws14YxTqcjPaXEOehR",
+    "voiceName": "GW-G4 Gladys · Azu - Calm, Soft and Melodic"
+  },
+  "per-remoto": {
+    "agentId": "agent_9701m5bjennnfdza8hdjvne97ap1",
+    "voiceId": "dF1Qg3iMRirscWEMtEKb",
+    "voiceName": "GW-G4 Andrés · Diego Cárdenas - Soothing and Mediative"
+  },
+  "per-generado-2304": {
+    "agentId": "agent_8801m5bjewvzfy98gv1wwa661r7w",
+    "voiceId": "ztwZnGFc2Casuvd49Dzj",
+    "voiceName": "GW-G4 Ricardo · Mark Eslat - Narrative and Inviting"
+  }
+}

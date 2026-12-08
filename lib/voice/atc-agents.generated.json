@@ -1,0 +1,52 @@
+{
+  "facturacion": {
+    "agentId": "agent_0701m8f9k5zqfy4bn8yyrzvdp0ev",
+    "voiceId": "ebE701cdlGi8lr3JHbwd",
+    "voiceName": "Yoshinaga - Magnetic & Confessional (es-PE)"
+  },
+  "consulta-saldo": {
+    "agentId": "agent_7001m8f9kdn5e8zat6yqa83a62ya",
+    "voiceId": "w1rsvPqUG3rlqfR8qlTU",
+    "voiceName": "Lalo - Husky Grandpa Character (es-PE)"
+  },
+  "cambio-plan": {
+    "agentId": "agent_3001m8f9kkzzfcxs75aesdmt6jzf",
+    "voiceId": "ek0qR5Bu0N3aPdijsdae",
+    "voiceName": "Lily - Energetic & Optimistic (es-PE)"
+  },
+  "informacion-general": {
+    "agentId": "agent_8801m8f9ktqefayvqmcvyc6eth3h",
+    "voiceId": "evwyep6WFBR6cxuA8l40",
+    "voiceName": "Marco - The Maestro (es-PE)"
+  },
+  "validacion-identidad": {
+    "agentId": "agent_1701m8f9m014ezrbv4wpz1mvtcbf",
+    "voiceId": "QaH13HRu9c8wL30FjPEg",
+    "voiceName": "Vic (es-PE)"
+  },
+  "queja-reclamo": {
+    "agentId": "agent_0701m8f9m6ytfvcs222m13424j90",
+    "voiceId": "g2r3nlq655aINr7FvwvE",
+    "voiceName": "José - Charismatic & Persuasive (es-PE)"
+  },
+  "suspension-temporal": {
+    "agentId": "agent_1701m8f9mc5feyvtek02z2bn3kvf",
+    "voiceId": "34EkeMY6ezBFj41NQj1f",
+    "voiceName": "Nelly - Warm Peruvian Spanish (es-PE)"
+  },
+  "traslado": {
+    "agentId": "agent_4101m8f9mjwcefstwkqj08xdzga5",
+    "voiceId": "s3TcjoYvRwWoKiEfzKp8",
+    "voiceName": "Christian - Clear & Friendly Narrator (es-PE)"
+  },
+  "baja": {
+    "agentId": "agent_3901m8f9mny4eej9bh525c5nes4q",
+    "voiceId": "dyTONAae6PhdRb3hMKPM",
+    "voiceName": "Elena - Versátil, Natural, Cercana (es-PE)"
+  },
+  "soporte-tecnico": {
+    "agentId": "agent_4501m8y9yrs4fac8nw52hvbwy8wc",
+    "voiceId": "K4Q6RaeeKiVh8QMF7EGz",
+    "voiceName": "ChrisXG - Peruvian (es-PE)"
+  }
+}

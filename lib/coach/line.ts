@@ -2,6 +2,7 @@ import "server-only";
 
 import type { Plan } from "@/lib/domain/catalog";
 import { PLANS } from "@/lib/mock/catalog";
+import { openRouterReferer } from "@/lib/openrouter";
 
 import { CoachError, type CoachPersonaContext } from "./server";
 import type { CoachCard, CoachTurn } from "./types";
@@ -113,7 +114,7 @@ export async function streamAdaptedLine(
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
-        "HTTP-Referer": "http://localhost:3000",
+        "HTTP-Referer": openRouterReferer(),
         "X-Title": "GW-G4 Demo",
       },
       body: JSON.stringify({

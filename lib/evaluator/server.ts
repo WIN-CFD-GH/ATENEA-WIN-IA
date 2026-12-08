@@ -1,5 +1,7 @@
 import "server-only";
 
+import { openRouterReferer } from "@/lib/openrouter";
+
 import { responseSchema, systemPrompt, userPrompt } from "./prompt";
 import type { EvaluationRequest, TranscriptEvaluation } from "./types";
 import { InvalidEvaluation, parseModelJson, validateEvaluation } from "./validate";
@@ -71,7 +73,7 @@ async function callOpenRouter(apiKey: string, model: string, request: Evaluation
     headers: {
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
-      "HTTP-Referer": "http://localhost:3000",
+      "HTTP-Referer": openRouterReferer(),
       "X-Title": "GW-G4 Demo",
     },
     body: JSON.stringify({
