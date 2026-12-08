@@ -75,14 +75,14 @@ const FOCUSABLE = "a[href], button:not([disabled])";
  */
 export function AppSidebar() {
   const pathname = usePathname() ?? "/";
-  const { role, roleDef } = useRole();
+  const { role, roleDef, academiasHabilitadas } = useRole();
   const [openOn, setOpenOn] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState(false);
   const open = openOn === pathname;
   const toggleRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
-  const roleItems = getNavItemsForRole(role);
+  const roleItems = getNavItemsForRole(role, academiasHabilitadas);
   const activeKey = activeNavKey(pathname, roleItems);
 
   const close = useCallback((returnFocus: boolean) => {

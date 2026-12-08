@@ -51,6 +51,7 @@ export default async function TrainerPage({ searchParams }: Props) {
         meta={<Badge tone="ready">{commercialScenarios.length} escenarios disponibles</Badge>}
       />
       <ScenarioSelector
+        academy="comercial"
         eyebrow="Academia Comercial · Modo Asesor"
         scenarios={commercialScenarios}
       />
@@ -146,5 +147,11 @@ export default async function TrainerPage({ searchParams }: Props) {
     </>
   );
 
-  return <AcademyRoleShell advisorView={advisorView} staffView={staffView} />;
+  return (
+    <AcademyRoleShell
+      academy="comercial"
+      advisorView={advisorView}
+      staffView={staffView}
+    />
+  );
 }

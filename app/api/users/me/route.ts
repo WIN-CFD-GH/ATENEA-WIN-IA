@@ -1,4 +1,11 @@
 import {
+  DEFAULT_ACADEMY,
+  isValidAcademy,
+  normalizeAcademiesList,
+  normalizeAcademy,
+  type AcademyId,
+} from "@/lib/auth/academies";
+import {
   supabaseAdminConfigured,
   supabaseConfigured,
 } from "@/lib/supabase/env";
@@ -20,6 +27,20 @@ interface UpdateMePayload {
   numero_documento: string;
   cargo: string;
   equipo: string;
+  academia_principal?: AcademyId;
+}
+
+function withNormalizedAcademies<T extends Record<string, unknown>>(row: T) {
+  const academiaPrincipal = normalizeAcademy(row.academia_principal);
+  const academiasHabilitadas = normalizeAcademiesList(
+    row.academias_habilitadas,
+    academiaPrincipal,
+  );
+  return {
+    ...row,
+    academia_principal: academiaPrincipal,
+    academias_habilitadas: academiasHabilitadas,
+  };
 }
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -70,6 +91,15 @@ function validateUpdatePayload(
     return { ok: false, error: "El campo Equipo es obligatorio." };
   }
 
+  let academiaPrincipal: AcademyId | undefined;
+  if (record.academia_principal !== undefined && record.academia_principal !== null) {
+    const rawAcademy = readTrimmedString(record.academia_principal).toLowerCase();
+    if (!isValidAcademy(rawAcademy)) {
+      return { ok: false, error: "La academia principal no es válida." };
+    }
+    academiaPrincipal = rawAcademy;
+  }
+
   return {
     ok: true,
     data: {
@@ -79,6 +109,7 @@ function validateUpdatePayload(
       numero_documento: numeroDocumento,
       cargo,
       equipo,
+      ...(academiaPrincipal ? { academia_principal: academiaPrincipal } : {}),
     },
   };
 }
@@ -109,7 +140,7 @@ export async function GET(): Promise<Response> {
   }
 
   if (existingUser) {
-    return jsonResponse({ user: existingUser }, 200);
+    return jsonResponse({ user: withNormalizedAcademies(existingUser) }, 200);
   }
 
   if (!supabaseAdminConfigured()) {
@@ -130,6 +161,8 @@ export async function GET(): Promise<Response> {
       rol: "Asesor",
       estado: "Activo",
       primer_ingreso_completado: false,
+      academia_principal: DEFAULT_ACADEMY,
+      academias_habilitadas: [DEFAULT_ACADEMY],
     })
     .select("*")
     .single();
@@ -144,13 +177,13 @@ export async function GET(): Promise<Response> {
         .maybeSingle();
 
       if (!retryError && retryUser) {
-        return jsonResponse({ user: retryUser }, 200);
+        return jsonResponse({ user: withNormalizedAcademies(retryUser) }, 200);
       }
     }
     return jsonResponse({ error: insertError.message }, 500);
   }
 
-  return jsonResponse({ user: insertedUser }, 200);
+  return jsonResponse({ user: withNormalizedAcademies(insertedUser) }, 200);
 }
 
 export async function PUT(request: Request): Promise<Response> {
@@ -209,6 +242,59 @@ export async function PUT(request: Request): Promise<Response> {
     }
   }
 
+  const { data: currentUser, error: currentUserError } = await supabase
+    .from("users")
+    .select("primer_ingreso_completado, academia_principal, academias_habilitadas")
+    .eq("auth_user_id", user.id)
+    .maybeSingle();
+
+  if (currentUserError) {
+    return jsonResponse({ error: currentUserError.message }, 500);
+  }
+
+  if (!currentUser) {
+    return jsonResponse(
+      { error: "Perfil corporativo no encontrado." },
+      404,
+    );
+  }
+
+  const currentAcademy = normalizeAcademy(currentUser.academia_principal);
+  const currentEnabled = normalizeAcademiesList(
+    currentUser.academias_habilitadas,
+    currentAcademy,
+  );
+
+  let nextAcademyUpdate:
+    | { academia_principal: AcademyId; academias_habilitadas?: AcademyId[] }
+    | undefined;
+
+  if (payload.academia_principal) {
+    const isEnabled = currentEnabled.includes(payload.academia_principal);
+    const isFirstLogin = currentUser.primer_ingreso_completado === false;
+
+    if (!isEnabled && !isFirstLogin) {
+      return jsonResponse(
+        {
+          error:
+            "No tienes habilitada esa academia para seleccionarla como principal.",
+        },
+        403,
+      );
+    }
+
+    nextAcademyUpdate = {
+      academia_principal: payload.academia_principal,
+      ...(isFirstLogin && !isEnabled
+        ? {
+            academias_habilitadas: Array.from(
+              new Set([...currentEnabled, payload.academia_principal]),
+            ),
+          }
+        : {}),
+    };
+  }
+
   // Explicitly whitelist editable fields; never allow updating rol or estado.
   const { data: updatedUser, error: updateError } = await supabase
     .from("users")
@@ -220,6 +306,7 @@ export async function PUT(request: Request): Promise<Response> {
       numero_documento: payload.numero_documento,
       cargo: payload.cargo,
       equipo: payload.equipo,
+      ...(nextAcademyUpdate ?? {}),
     })
     .eq("auth_user_id", user.id)
     .select("*")
@@ -255,5 +342,5 @@ export async function PUT(request: Request): Promise<Response> {
     })
     .eq("id", user.id);
 
-  return jsonResponse({ user: updatedUser }, 200);
+  return jsonResponse({ user: withNormalizedAcademies(updatedUser) }, 200);
 }

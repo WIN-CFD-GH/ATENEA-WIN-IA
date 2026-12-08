@@ -1,11 +1,7 @@
-import { Drama } from "lucide-react";
 import type { Metadata } from "next";
 
 import { RoleGuard } from "@/components/auth/role-guard";
-import { ScenarioSelector } from "@/components/trainer/scenario-selector";
-import { Badge } from "@/components/ui/badge";
-import { ButtonLink } from "@/components/ui/button";
-import { PageHeader } from "@/components/ui/page-header";
+import { MisPracticasView } from "@/components/learning/mis-practicas-view";
 import {
   getAtcSimulationScenarios,
   getCommercialSimulationScenarios,
@@ -21,33 +17,10 @@ export default function MisPracticasPage() {
 
   return (
     <RoleGuard permission="view:mis-practicas">
-      <PageHeader
-        eyebrow="Mi Capacitación · Asesor"
-        title="Mis Prácticas"
-        description="Elige el escenario de Academia Comercial o Academia ATC que deseas practicar."
-        meta={<Badge tone="ready">Solo capacitación</Badge>}
-        actions={
-          <ButtonLink href="/entrenador" icon={<Drama aria-hidden="true" className="size-4" />}>
-            Ver todos en Comercial
-          </ButtonLink>
-        }
+      <MisPracticasView
+        commercialScenarios={commercialScenarios}
+        atcScenarios={atcScenarios}
       />
-
-      <div className="flex flex-col gap-2xl">
-        <ScenarioSelector
-          eyebrow="Academia Comercial"
-          title="Escenarios Comerciales recomendados"
-          description="Elige un caso de venta para entrenar manejo de objeciones, oferta y cierre."
-          scenarios={commercialScenarios}
-        />
-
-        <ScenarioSelector
-          eyebrow="Academia ATC"
-          title="Escenarios ATC recomendados"
-          description="Elige un caso de atención al cliente para entrenar validación, empatía y solución."
-          scenarios={atcScenarios}
-        />
-      </div>
     </RoleGuard>
   );
 }

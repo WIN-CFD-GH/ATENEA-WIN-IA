@@ -1,12 +1,39 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import {
+  canAccessAcademy,
+  getAcademyRoute,
+  normalizeAcademiesList,
+  normalizeAcademy,
+  type AcademyId,
+} from "@/lib/auth/academies";
+import {
   getSupabaseAnonKey,
   getSupabaseUrl,
   supabaseAdminConfigured,
   supabaseConfigured,
 } from "@/lib/supabase/env";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
+
+function buildNoStoreRedirect(
+  request: NextRequest,
+  response: NextResponse,
+  pathname: string,
+  search = "",
+): NextResponse {
+  const redirectUrl = request.nextUrl.clone();
+  redirectUrl.pathname = pathname;
+  redirectUrl.search = search;
+  const redirectResponse = NextResponse.redirect(redirectUrl);
+  redirectResponse.headers.set(
+    "Cache-Control",
+    "no-store, no-cache, must-revalidate",
+  );
+  response.cookies.getAll().forEach((cookie) => {
+    redirectResponse.cookies.set(cookie);
+  });
+  return redirectResponse;
+}
 
 /**
  * Next.js 16 request proxy that refreshes the Supabase Auth session when configured.
@@ -49,23 +76,44 @@ export async function proxy(request: NextRequest) {
       : supabase;
     const { data: corporateUser, error } = await profileClient
       .from("users")
-      .select("primer_ingreso_completado")
+      .select("primer_ingreso_completado, rol, academia_principal, academias_habilitadas")
       .eq("auth_user_id", user.id)
       .maybeSingle();
 
     if (!error && (!corporateUser || corporateUser.primer_ingreso_completado === false)) {
-      const redirectUrl = request.nextUrl.clone();
-      redirectUrl.pathname = "/login";
-      redirectUrl.search = "?completar=1";
-      const redirectResponse = NextResponse.redirect(redirectUrl);
-      redirectResponse.headers.set(
-        "Cache-Control",
-        "no-store, no-cache, must-revalidate",
-      );
-      response.cookies.getAll().forEach((cookie) => {
-        redirectResponse.cookies.set(cookie);
-      });
-      return redirectResponse;
+      return buildNoStoreRedirect(request, response, "/login", "?completar=1");
+    }
+
+    if (!error && corporateUser && corporateUser.rol === "Asesor") {
+      const pathname = request.nextUrl.pathname;
+      const isAtcRoute =
+        pathname === "/entrenador-atc" || pathname.startsWith("/entrenador-atc/");
+      const isComercialRoute =
+        pathname === "/entrenador" || pathname.startsWith("/entrenador/");
+      const requestedAcademy: AcademyId | null = isAtcRoute
+        ? "atc"
+        : isComercialRoute
+          ? "comercial"
+          : null;
+
+      if (requestedAcademy) {
+        const principal = normalizeAcademy(corporateUser.academia_principal);
+        const enabled = normalizeAcademiesList(
+          corporateUser.academias_habilitadas,
+          principal,
+        );
+
+        if (!canAccessAcademy(enabled, requestedAcademy, "asesor")) {
+          const fallbackPath = canAccessAcademy(enabled, principal, "asesor")
+            ? getAcademyRoute(principal)
+            : "/";
+          return buildNoStoreRedirect(
+            request,
+            response,
+            fallbackPath === pathname ? "/" : fallbackPath,
+          );
+        }
+      }
     }
   }
 

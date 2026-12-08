@@ -648,6 +648,26 @@
   - Persistencia de sesión `auth.users` ↔ `public.users`.
   - Cierre de sesión manual.
 
+---
+
+## SECCIÓN 23: RFC-0046 — IDENTIDAD DE USUARIO Y SEGREGACIÓN DE ACADEMIAS
+
+- **Fecha:** 2026-12-08
+- **Estado:** `Implementado`
+- **Alcance implementado:**
+  1. **Base de datos ([0004_academy_and_exam_assignments.sql](file:///c:/Users/jhonn/OneDrive%20-%20winet/2.%20SERVIDOR%20LOCAL/ATENEA/roleplay-win-ia-main/supabase/migrations/0004_academy_and_exam_assignments.sql)):**
+     - Incorporación de los campos `academia_principal` y `academias_habilitadas` en `public.users`.
+     - Creación de la tabla `exam_assignments` para asignar y controlar evaluaciones en Modo Examen.
+  2. **Identificación permanente en cabecera (`TopBar` / `UserMenu`):**
+     - Visualización permanente de nombre completo, correo corporativo, rol y academia.
+     - Menú de usuario con opciones `Mi Perfil` y `Cerrar Sesión`.
+  3. **Modo Examen controlado por Administrador/Supervisor (`exam_assignments`, `/api/exams`):**
+     - Control de activación y asignación de evaluaciones mediante `/api/exams` y `exam_assignments`.
+     - Mensaje informativo cuando no hay evaluaciones activadas y flujo de ejecución para `Evaluación pendiente`.
+  4. **Segregación total por academia (`comercial` vs `atc`, preparada para `fidelizaciones`, `reclamos`, `at`):**
+     - Aplicación transversal en navegación, rutas, prácticas, reportes, certificaciones y simuladores.
+
+
 
 
 

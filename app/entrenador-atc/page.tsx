@@ -29,6 +29,7 @@ export default function AtcTrainerPage() {
         meta={<Badge tone="ready">{atcScenarios.length} escenarios disponibles</Badge>}
       />
       <ScenarioSelector
+        academy="atc"
         eyebrow="Academia ATC · Modo Asesor"
         scenarios={atcScenarios}
       />
@@ -57,6 +58,7 @@ export default function AtcTrainerPage() {
 
       <div className="pt-xl">
         <ScenarioSelector
+          academy="atc"
           eyebrow="Academia ATC"
           scenarios={atcScenarios}
         />
@@ -94,5 +96,11 @@ export default function AtcTrainerPage() {
     </>
   );
 
-  return <AcademyRoleShell advisorView={advisorView} staffView={staffView} />;
+  return (
+    <AcademyRoleShell
+      academy="atc"
+      advisorView={advisorView}
+      staffView={staffView}
+    />
+  );
 }

@@ -51,7 +51,7 @@
   - Sesiones.
   - Roles reales.
   - Eliminación de `localStorage` para perfiles.
-- **Estado:** `En Progreso` *(avance `RFC-0044` y `RFC-0045` — **Implementados**)*
+- **Estado:** `En Progreso` *(avance `RFC-0044`, `RFC-0045` y `RFC-0046` — **Implementados**)*
   - **RFC-0044 — IMPLEMENTACIÓN DE USUARIOS Y PERFIL CORPORATIVO (`Implementado`):**
     - **Usuarios creados:** 40 usuarios (`capa01@formacionwin.pe` a `capa40@formacionwin.pe`) en Supabase Auth y `public.users` con `rol = 'Asesor'`, `estado = 'Activo'`, `primer_ingreso_completado = false`.
     - **Base de datos (`supabase/migrations/0003_users_corporate.sql`):** Tabla `public.users` (`id`, `auth_user_id`, `nombres`, `apellidos`, `tipo_documento`, `numero_documento`, `correo`, `cargo`, `equipo`, `rol`, `estado`, `primer_ingreso_completado`, `fecha_creacion`, `fecha_actualizacion`), RLS por rol (`users_select_policy`, `users_insert_admin`, `users_update_policy`, `users_delete_admin`), triggers (`trg_users_updated_at`, `on_auth_user_created_corporate`) y columna `auth_user_id` agregada en `calls`, `practice_sessions`, `learning_path_assignments` y `certifications`.
@@ -62,6 +62,11 @@
     - **Rutas afectadas:** `/entrenador`, `/entrenador/sesion/*`, `/entrenador-atc`, `/entrenador-atc/sesion/*`.
     - **Corrección aplicada:** `Cache-Control: no-store` y lectura robusta en `proxy.ts`, `prefetch={false}` en `components/trainer/scenario-selector.tsx`, `window.location.assign("/")` en `components/auth/login-form.tsx` y evento `atenea:profile-updated` entre `profile-editor.tsx` y `role-context.tsx`.
     - **Validaciones:** Comercial por voz, ATC por voz, persistencia de sesión `auth.users` ↔ `public.users` y cierre de sesión manual.
+  - **RFC-0046 — IDENTIDAD DE USUARIO Y SEGREGACIÓN DE ACADEMIAS (`Implementado`):**
+    - **Identificación en cabecera (`TopBar` / `UserMenu`):** Visualización permanente de nombre completo, correo, rol + academia y menú `Mi Perfil` / `Cerrar Sesión`.
+    - **Modo Examen controlado:** Gestión por Administrador/Supervisor vía `exam_assignments` y `/api/exams`, con mensaje cuando no hay evaluaciones activadas y ejecución de `Evaluación pendiente`.
+    - **Segregación por academia:** Aislamiento total entre `comercial` y `atc` (preparada para `fidelizaciones`, `reclamos`, `at`) en navegación, rutas, prácticas, reportes, certificaciones y simuladores.
+    - **Base de datos (`supabase/migrations/0004_academy_and_exam_assignments.sql`):** Campos `academia_principal` y `academias_habilitadas` en `public.users` + tabla `exam_assignments`.
 
 ---
 

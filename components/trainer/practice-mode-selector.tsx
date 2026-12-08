@@ -1,9 +1,13 @@
 "use client";
 
-import { Award, CheckCircle2, GraduationCap, ShieldCheck, XCircle } from "lucide-react";
+import { ArrowRight, Award, CheckCircle2, GraduationCap, ShieldCheck, XCircle } from "lucide-react";
 import { useCallback, useSyncExternalStore } from "react";
 
+import { useRole, type ExamAssignmentItem } from "@/components/auth/role-context";
 import { Badge } from "@/components/ui/badge";
+import { ButtonLink } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
+import type { AcademyId } from "@/lib/auth/academies";
 import type { PracticeMode } from "@/lib/domain/learning-paths";
 import { cn } from "@/lib/utils";
 
@@ -56,12 +60,39 @@ export function usePracticeMode(): [PracticeMode, (mode: PracticeMode) => void] 
   return [mode, setMode];
 }
 
+function buildExamHref(exam: ExamAssignmentItem): string {
+  if (exam.academy === "atc") {
+    const slug = exam.scenario_id ?? "facturacion";
+    return `/entrenador-atc/sesion/${slug}?modo=examen`;
+  }
+  const slug = exam.persona_id ?? exam.scenario_id ?? "per-precio";
+  return `/entrenador/sesion/${slug}?modo=examen`;
+}
+
 /**
  * Selector entre Modo Entrenamiento (coaching y ayudas) y Modo Examen
  * (evaluación oficial certificable sin ayudas).
+ * Para asesores, el Modo Examen solo se habilita cuando existe una evaluación asignada.
  */
-export function PracticeModeSelector({ compact = false }: { compact?: boolean }) {
+export function PracticeModeSelector({
+  compact = false,
+  academy,
+}: {
+  compact?: boolean;
+  academy?: AcademyId;
+}) {
   const [mode, setMode] = usePracticeMode();
+  const { role, academiaPrincipal, examAssignments } = useRole();
+
+  const targetAcademy = academy ?? academiaPrincipal;
+  const activeExams = examAssignments.filter(
+    (exam) =>
+      exam.academy === targetAcademy &&
+      (exam.status === "pending" || exam.status === "in_progress"),
+  );
+  const isAdvisor = role === "asesor";
+  const canUseExamMode = !isAdvisor || activeExams.length > 0;
+  const effectiveMode: PracticeMode = canUseExamMode ? mode : "training";
 
   return (
     <div className="rounded-card border border-line bg-white p-lg shadow-surface">
@@ -71,7 +102,7 @@ export function PracticeModeSelector({ compact = false }: { compact?: boolean })
             Modalidad de simulación
           </span>
           <h3 className="text-h3 text-ink">
-            {mode === "training" ? "Modo Entrenamiento" : "Modo Examen"}
+            {effectiveMode === "training" ? "Modo Entrenamiento" : "Modo Examen"}
           </h3>
         </div>
 
@@ -82,11 +113,11 @@ export function PracticeModeSelector({ compact = false }: { compact?: boolean })
         >
           <button
             type="button"
-            aria-pressed={mode === "training"}
+            aria-pressed={effectiveMode === "training"}
             onClick={() => setMode("training")}
             className={cn(
               "inline-flex items-center gap-2xs rounded-pill px-md py-3xs text-meta font-medium transition-colors cursor-pointer",
-              mode === "training"
+              effectiveMode === "training"
                 ? "bg-win-orange text-white shadow-xs"
                 : "text-ink-muted hover:text-ink",
             )}
@@ -94,24 +125,26 @@ export function PracticeModeSelector({ compact = false }: { compact?: boolean })
             <GraduationCap aria-hidden="true" className="size-4" />
             <span>Modo Entrenamiento</span>
           </button>
-          <button
-            type="button"
-            aria-pressed={mode === "exam"}
-            onClick={() => setMode("exam")}
-            className={cn(
-              "inline-flex items-center gap-2xs rounded-pill px-md py-3xs text-meta font-medium transition-colors cursor-pointer",
-              mode === "exam"
-                ? "bg-win-black text-white shadow-xs"
-                : "text-ink-muted hover:text-ink",
-            )}
-          >
-            <Award aria-hidden="true" className="size-4" />
-            <span>Modo Examen</span>
-          </button>
+          {canUseExamMode ? (
+            <button
+              type="button"
+              aria-pressed={effectiveMode === "exam"}
+              onClick={() => setMode("exam")}
+              className={cn(
+                "inline-flex items-center gap-2xs rounded-pill px-md py-3xs text-meta font-medium transition-colors cursor-pointer",
+                effectiveMode === "exam"
+                  ? "bg-win-black text-white shadow-xs"
+                  : "text-ink-muted hover:text-ink",
+              )}
+            >
+              <Award aria-hidden="true" className="size-4" />
+              <span>Modo Examen</span>
+            </button>
+          ) : null}
         </div>
       </div>
 
-      {compact ? null : mode === "training" ? (
+      {compact ? null : effectiveMode === "training" ? (
         <div className="mt-md flex flex-wrap items-center gap-md text-meta text-ink-muted">
           <span className="inline-flex items-center gap-3xs text-tint-ready-ink font-medium">
             <CheckCircle2 aria-hidden="true" className="size-4" /> Coaching habilitado
@@ -139,6 +172,32 @@ export function PracticeModeSelector({ compact = false }: { compact?: boolean })
           </Badge>
         </div>
       )}
+
+      {isAdvisor ? (
+        activeExams.length === 0 ? (
+          <Notice tone="info" className="mt-md">
+            <p className="font-medium">No tienes evaluaciones activadas actualmente.</p>
+            <p>Consulta con tu supervisor o administrador para recibir una evaluación.</p>
+          </Notice>
+        ) : (
+          <div className="mt-md flex flex-col gap-sm">
+            {activeExams.map((exam) => (
+              <Notice key={exam.id} tone="insight">
+                <div className="flex flex-wrap items-center justify-between gap-sm">
+                  <p className="font-medium">Evaluación pendiente: {exam.title}</p>
+                  <ButtonLink
+                    href={buildExamHref(exam)}
+                    size="sm"
+                    icon={<ArrowRight aria-hidden="true" className="size-3.5" />}
+                  >
+                    Iniciar evaluación
+                  </ButtonLink>
+                </div>
+              </Notice>
+            ))}
+          </div>
+        )
+      ) : null}
     </div>
   );
 }

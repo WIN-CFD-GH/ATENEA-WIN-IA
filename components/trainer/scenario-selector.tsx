@@ -1,7 +1,14 @@
+"use client";
+
 import { ArrowRight, Sparkles } from "lucide-react";
 
-import { PracticeModeSelector } from "@/components/trainer/practice-mode-selector";
+import { useRole } from "@/components/auth/role-context";
+import {
+  PracticeModeSelector,
+  usePracticeMode,
+} from "@/components/trainer/practice-mode-selector";
 import { ButtonLink } from "@/components/ui/button";
+import type { AcademyId } from "@/lib/auth/academies";
 import { cn } from "@/lib/utils";
 
 export type DifficultyLevel = 1 | 2 | 3;
@@ -18,6 +25,7 @@ export type SimulationScenarioItem = {
 };
 
 type ScenarioSelectorProps = {
+  academy?: AcademyId;
   eyebrow?: string;
   title?: string;
   description?: string;
@@ -52,12 +60,36 @@ function DifficultyDots({ level }: { level: DifficultyLevel }) {
  * y futuras academias (Fidelizaciones, Reclamos, Atención Tecnológica).
  */
 export function ScenarioSelector({
+  academy,
   eyebrow = "Entrenamiento interactivo",
   title = "Selecciona tu escenario de simulación",
   description = "Elige el escenario que deseas practicar para comenzar la simulación.",
   scenarios,
   ctaLabel = "Iniciar simulación",
 }: ScenarioSelectorProps) {
+  const { role, academiaPrincipal, examAssignments } = useRole();
+  const [mode] = usePracticeMode();
+
+  const targetAcademy = academy ?? academiaPrincipal;
+  const activeExams = examAssignments.filter(
+    (exam) =>
+      exam.academy === targetAcademy &&
+      (exam.status === "pending" || exam.status === "in_progress"),
+  );
+  const isAdvisor = role === "asesor";
+  const canUseExamMode = !isAdvisor || activeExams.length > 0;
+  const effectiveMode = canUseExamMode ? mode : "training";
+
+  const visibleScenarios =
+    isAdvisor && !canUseExamMode
+      ? scenarios.filter((scenario) => !scenario.href.includes("modo=examen"))
+      : scenarios;
+
+  const resolveHref = (href: string) => {
+    if (effectiveMode !== "exam" || href.includes("modo=")) return href;
+    return href.includes("?") ? `${href}&modo=examen` : `${href}?modo=examen`;
+  };
+
   return (
     <section aria-labelledby="scenario-selector-title" className="flex flex-col gap-lg">
       <div className="flex flex-col gap-2xs">
@@ -71,10 +103,10 @@ export function ScenarioSelector({
         <p className="max-w-[68ch] text-body text-ink-muted">{description}</p>
       </div>
 
-      <PracticeModeSelector />
+      <PracticeModeSelector academy={academy} />
 
       <div className="grid grid-cols-3 gap-lg max-[1280px]:grid-cols-2 max-[800px]:grid-cols-1">
-        {scenarios.map((scenario) => (
+        {visibleScenarios.map((scenario) => (
           <article
             key={scenario.id}
             className="flex flex-col justify-between gap-md rounded-card border border-line bg-white p-xl shadow-surface transition-shadow hover:shadow-md"
@@ -109,7 +141,7 @@ export function ScenarioSelector({
 
             <div className="pt-xs">
               <ButtonLink
-                href={scenario.href}
+                href={resolveHref(scenario.href)}
                 prefetch={false}
                 className="w-full justify-center"
                 icon={<ArrowRight aria-hidden="true" className="size-4" />}
