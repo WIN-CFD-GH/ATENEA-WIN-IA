@@ -592,4 +592,36 @@
   3. **Transición RLS `profiles` → `users`:** Las políticas actuales en `0001_initial_schema.sql` consultan `public.profiles` vía `current_user_role()`; la migración debe ejecutarse en una ventana atómica en `T2/T3`.
   4. **Ausencia de protección de rutas en `proxy.ts`:** Actualmente `proxy.ts` solo refresca la sesión Supabase (`supabase.auth.getUser()`) sin redirigir rutas protegidas a `/login` hasta completar la migración de roles en `T3`.
 
+---
+
+## SECCIÓN 21: RFC-0044 — IMPLEMENTACIÓN DE USUARIOS Y PERFIL CORPORATIVO
+
+- **Fecha:** 2026-12-08
+- **Estado:** `Implementado`
+- **Entregables principales:**
+  - Migración SQL aplicada: [0003_users_corporate.sql](file:///c:/Users/jhonn/OneDrive%20-%20winet/2.%20SERVIDOR%20LOCAL/ATENEA/roleplay-win-ia-main/supabase/migrations/0003_users_corporate.sql)
+  - API de perfil corporativo: [route.ts](file:///c:/Users/jhonn/OneDrive%20-%20winet/2.%20SERVIDOR%20LOCAL/ATENEA/roleplay-win-ia-main/app/api/users/me/route.ts) (`/api/users/me`)
+  - Gate de sesión y primer ingreso: [proxy.ts](file:///c:/Users/jhonn/OneDrive%20-%20winet/2.%20SERVIDOR%20LOCAL/ATENEA/roleplay-win-ia-main/proxy.ts)
+  - Flujo de login y primer ingreso: [login-form.tsx](file:///c:/Users/jhonn/OneDrive%20-%20winet/2.%20SERVIDOR%20LOCAL/ATENEA/roleplay-win-ia-main/components/auth/login-form.tsx) y [page.tsx](file:///c:/Users/jhonn/OneDrive%20-%20winet/2.%20SERVIDOR%20LOCAL/ATENEA/roleplay-win-ia-main/app/login/page.tsx)
+  - Editor de perfil corporativo (`/perfil`): [profile-editor.tsx](file:///c:/Users/jhonn/OneDrive%20-%20winet/2.%20SERVIDOR%20LOCAL/ATENEA/roleplay-win-ia-main/components/auth/profile-editor.tsx) y [page.tsx](file:///c:/Users/jhonn/OneDrive%20-%20winet/2.%20SERVIDOR%20LOCAL/ATENEA/roleplay-win-ia-main/app/perfil/page.tsx)
+  - Contexto de roles: [role-context.tsx](file:///c:/Users/jhonn/OneDrive%20-%20winet/2.%20SERVIDOR%20LOCAL/ATENEA/roleplay-win-ia-main/components/auth/role-context.tsx)
+- **Provisión de usuarios ejecutada:**
+  - **Cantidad de usuarios creados:** 40 usuarios (`capa01@formacionwin.pe` a `capa40@formacionwin.pe`) creados en **Supabase Auth** (`auth.users`) y sincronizados en `public.users`, con `rol = 'Asesor'`, `estado = 'Activo'` y `primer_ingreso_completado = false`.
+- **Estructura de base de datos (`public.users` y relaciones):**
+  - **Tabla `public.users`:** `id`, `auth_user_id`, `nombres`, `apellidos`, `tipo_documento`, `numero_documento`, `correo`, `cargo`, `equipo`, `rol`, `estado`, `primer_ingreso_completado`, `fecha_creacion`, `fecha_actualizacion`.
+  - **Seguridad RLS por rol:** Funciones `public.current_corporate_role()` y `public.current_corporate_team()` con políticas `users_select_policy`, `users_insert_admin`, `users_update_policy` y `users_delete_admin` habilitadas sobre `public.users`.
+  - **Triggers:** `trg_users_updated_at` (`public.set_users_updated_at()`) para actualización automática de `fecha_actualizacion` y `on_auth_user_created_corporate` (`public.handle_new_corporate_user()`) para sincronizar nuevos usuarios de `auth.users` hacia `public.users`.
+  - **Extensión de trazabilidad (`auth_user_id`):** Columna `auth_user_id` agregada en `calls`, `practice_sessions`, `learning_path_assignments` y `certifications`.
+- **Flujo implementado:**
+  1. **`/login` (primer ingreso obligatorio):** Tras `signInWithPassword` (o al ingresar con `?completar=1`), consulta `GET /api/users/me`; si `primer_ingreso_completado === false`, exige completar el formulario de perfil corporativo (`nombres`, `apellidos`, `tipo_documento` `DNI`/`CE`, `numero_documento`, `cargo`, `equipo`) manteniendo `correo` y `rol` como solo lectura.
+  2. **`/api/users/me` (`GET` / `PUT`):** `GET` autentica vía `supabase.auth.getUser()`, retorna `401` si no hay sesión y lee/crea el registro por defecto en `public.users`; `PUT` valida los campos corporativos, verifica unicidad de `numero_documento` (`409` en conflicto), marca `primer_ingreso_completado = true` sin permitir escalamiento de `rol` o `estado`, y sincroniza `public.profiles`.
+  3. **`/perfil` (edición de datos):** Permite a usuarios autenticados visualizar y actualizar sus datos corporativos mediante `GET` / `PUT /api/users/me` y cerrar sesión (`supabase.auth.signOut()`), mostrando aviso de acceso para modo demo no autenticado.
+  4. **Bloqueo en `proxy.ts`:** Para usuarios autenticados que acceden a rutas `/entrenador*` (`/entrenador`, `/entrenador-atc`), consulta `primer_ingreso_completado` en `public.users` y redirige a `/login?completar=1` mientras `primer_ingreso_completado = false` (preservando la navegación en modo demo sin sesión).
+  5. **`RoleProvider` (`role-context.tsx`):** Lee `rol` y `primer_ingreso_completado` desde `public.users` cuando hay sesión Supabase activa, manteniendo el fallback en `localStorage` para el modo demo.
+- **Validaciones realizadas:**
+  - Provisión confirmada de los 40 usuarios (`capa01@formacionwin.pe` a `capa40@formacionwin.pe`) en Supabase Auth y `public.users` con `rol = 'Asesor'`, `estado = 'Activo'`, `primer_ingreso_completado = false`.
+  - Validación de tipos y lint (`eslint` y `tsc --noEmit`) sin errores sobre los archivos de backend y frontend implementados.
+- **Estado final:** `Implementado`
+
+
 

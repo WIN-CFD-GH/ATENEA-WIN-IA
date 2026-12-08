@@ -35,7 +35,16 @@ type RoleContextValue = {
   userId: string | null;
   userEmail: string | null;
   advisorId: string | null;
+  primerIngresoCompletado: boolean;
 };
+
+function mapCorporateRoleToRoleId(rol: unknown): RoleId | null {
+  if (rol === "Administrador") return "administrador";
+  if (rol === "Supervisor") return "supervisor";
+  if (rol === "Asesor") return "asesor";
+  if (isValidRole(rol)) return rol;
+  return null;
+}
 
 const RoleContext = createContext<RoleContextValue | null>(null);
 
@@ -68,6 +77,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
   const [userId, setUserId] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [advisorId, setAdvisorId] = useState<string | null>(null);
+  const [primerIngresoCompletado, setPrimerIngresoCompletado] = useState<boolean>(true);
 
   useEffect(() => {
     if (!supabaseConfigured()) return;
@@ -82,23 +92,38 @@ export function RoleProvider({ children }: { children: ReactNode }) {
         setUserId(null);
         setUserEmail(null);
         setAdvisorId(null);
+        setPrimerIngresoCompletado(true);
         return;
       }
 
       setUserId(uid);
       setUserEmail(email);
 
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("role, advisor_id")
-        .eq("id", uid)
-        .maybeSingle();
+      const [{ data: corporateUser }, { data: profile }] = await Promise.all([
+        supabase
+          .from("users")
+          .select("rol, primer_ingreso_completado")
+          .eq("auth_user_id", uid)
+          .maybeSingle(),
+        supabase
+          .from("profiles")
+          .select("role, advisor_id")
+          .eq("id", uid)
+          .maybeSingle(),
+      ]);
 
       if (!active) return;
-      if (profile && isValidRole(profile.role)) {
+
+      const mappedCorporateRole = mapCorporateRoleToRoleId(corporateUser?.rol);
+      if (mappedCorporateRole) {
+        setAuthRole(mappedCorporateRole);
+        setPrimerIngresoCompletado(Boolean(corporateUser?.primer_ingreso_completado));
+      } else if (profile && isValidRole(profile.role)) {
         setAuthRole(profile.role);
+        setPrimerIngresoCompletado(true);
       } else {
         setAuthRole(null);
+        setPrimerIngresoCompletado(true);
       }
       setAdvisorId(typeof profile?.advisor_id === "string" ? profile.advisor_id : null);
     }
@@ -145,8 +170,9 @@ export function RoleProvider({ children }: { children: ReactNode }) {
       userId,
       userEmail,
       advisorId,
+      primerIngresoCompletado,
     }),
-    [role, setRole, can, userId, userEmail, advisorId],
+    [role, setRole, can, userId, userEmail, advisorId, primerIngresoCompletado],
   );
 
   return <RoleContext.Provider value={value}>{children}</RoleContext.Provider>;

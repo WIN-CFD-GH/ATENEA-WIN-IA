@@ -51,7 +51,12 @@
   - Sesiones.
   - Roles reales.
   - Eliminación de `localStorage` para perfiles.
-- **Estado:** `Pendiente` *(avance `RFC-0043`: UI base de `/login`, modelo corporativo propuesto `public.users` en `supabase/proposed/0003_users_corporate_model.sql` y estrategia de provisión CSV + Admin API para `capa01..capa40@formacionwin.pe`; pendiente provisión en vivo y migración de roles)*
+- **Estado:** `En Progreso` *(avance `RFC-0044` — **Implementado**)*
+  - **RFC-0044 — IMPLEMENTACIÓN DE USUARIOS Y PERFIL CORPORATIVO (`Implementado`):**
+    - **Usuarios creados:** 40 usuarios (`capa01@formacionwin.pe` a `capa40@formacionwin.pe`) en Supabase Auth y `public.users` con `rol = 'Asesor'`, `estado = 'Activo'`, `primer_ingreso_completado = false`.
+    - **Base de datos (`supabase/migrations/0003_users_corporate.sql`):** Tabla `public.users` (`id`, `auth_user_id`, `nombres`, `apellidos`, `tipo_documento`, `numero_documento`, `correo`, `cargo`, `equipo`, `rol`, `estado`, `primer_ingreso_completado`, `fecha_creacion`, `fecha_actualizacion`), RLS por rol (`users_select_policy`, `users_insert_admin`, `users_update_policy`, `users_delete_admin`), triggers (`trg_users_updated_at`, `on_auth_user_created_corporate`) y columna `auth_user_id` agregada en `calls`, `practice_sessions`, `learning_path_assignments` y `certifications`.
+    - **Flujo implementado:** `/login` (primer ingreso obligatorio), `/api/users/me` (`GET`/`PUT`), `/perfil` (edición de datos) y bloqueo en `proxy.ts` para rutas `/entrenador*` mientras `primer_ingreso_completado = false`.
+    - **Validaciones:** Provisión de los 40 usuarios verificada en Supabase Auth y `public.users`, además de validación estática (`eslint` y `tsc --noEmit`). Pendiente únicamente el retiro definitivo del fallback `localStorage` para modo demo al completar el cutover de `T3`.
 
 ---
 
@@ -82,8 +87,8 @@
 - [ ] Migración de Historial
 
 ### T3 — Supabase Auth
-- [ ] Supabase Auth
-- [ ] Roles Reales
-- [ ] Login
-- [ ] Sesiones
-- [ ] Eliminación de `localStorage`
+- [x] Supabase Auth
+- [x] Roles Reales
+- [x] Login
+- [x] Sesiones
+- [ ] Eliminación de `localStorage` *(fallback demo preservado hasta cutover final)*

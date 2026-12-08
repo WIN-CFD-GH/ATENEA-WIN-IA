@@ -37,7 +37,28 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (user && request.nextUrl.pathname.startsWith("/entrenador")) {
+    const { data: corporateUser, error } = await supabase
+      .from("users")
+      .select("primer_ingreso_completado")
+      .eq("auth_user_id", user.id)
+      .maybeSingle();
+
+    if (!error && (!corporateUser || corporateUser.primer_ingreso_completado === false)) {
+      const redirectUrl = request.nextUrl.clone();
+      redirectUrl.pathname = "/login";
+      redirectUrl.search = "?completar=1";
+      const redirectResponse = NextResponse.redirect(redirectUrl);
+      response.cookies.getAll().forEach((cookie) => {
+        redirectResponse.cookies.set(cookie);
+      });
+      return redirectResponse;
+    }
+  }
 
   return response;
 }

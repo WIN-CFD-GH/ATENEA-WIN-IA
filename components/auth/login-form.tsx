@@ -1,9 +1,9 @@
 "use client";
 
-import { Eye, EyeOff, Lock, Mail, ShieldCheck, UserPlus } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, Lock, Mail, ShieldCheck } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
@@ -41,7 +41,41 @@ const INPUT_CLASS =
   "transition-[border-color,box-shadow] duration-(--motion-fast) ease-out " +
   "focus:border-win-orange focus:outline-none focus:shadow-[var(--focus-ring)]";
 
+const READONLY_INPUT_CLASS =
+  "h-(--control-md) w-full rounded-[var(--radius-field)] border border-line bg-ground px-md text-body text-ink-muted cursor-not-allowed";
+
 const LABEL_CLASS = "text-label font-medium text-ink";
+
+type ApiUserRecord = {
+  nombres?: string | null;
+  apellidos?: string | null;
+  tipo_documento?: string | null;
+  numero_documento?: string | null;
+  correo?: string | null;
+  cargo?: string | null;
+  equipo?: string | null;
+  rol?: string | null;
+  primer_ingreso_completado?: boolean | null;
+};
+
+function toFirstLoginProfile(user: ApiUserRecord): FirstLoginProfile {
+  const rol: CorporateRole =
+    user.rol === "Administrador" || user.rol === "Supervisor" || user.rol === "Asesor"
+      ? user.rol
+      : "Asesor";
+  const tipoDocumento: DocumentType = user.tipo_documento === "CE" ? "CE" : "DNI";
+
+  return {
+    nombres: user.nombres ?? "",
+    apellidos: user.apellidos ?? "",
+    tipoDocumento,
+    numeroDocumento: user.numero_documento ?? "",
+    correo: user.correo ?? "",
+    cargo: user.cargo ?? "",
+    equipo: user.equipo ?? "",
+    rol,
+  };
+}
 
 function mapSupabaseAuthError(message: string): string {
   const normalized = message.toLowerCase();
@@ -76,12 +110,49 @@ export function LoginForm() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [authSuccess, setAuthSuccess] = useState<string | null>(null);
 
-  // Estado de vista previa: Primer ingreso
+  // Estado de primer ingreso
   const [profile, setProfile] = useState<FirstLoginProfile>(INITIAL_PROFILE);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [profileFeedback, setProfileFeedback] = useState<{
     tone: "info" | "note";
     message: string;
   } | null>(null);
+
+  useEffect(() => {
+    if (!supabaseConfigured()) return;
+
+    let active = true;
+    const params = new URLSearchParams(window.location.search);
+    const completar = params.get("completar") === "1";
+
+    async function checkExistingSession() {
+      try {
+        const supabase = createSupabaseBrowserClient();
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (!active || !user) return;
+
+        const response = await fetch("/api/users/me", { cache: "no-store" });
+        if (!active || !response.ok) return;
+
+        const data = (await response.json()) as { user?: ApiUserRecord };
+        if (!active || !data.user) return;
+
+        if (completar || data.user.primer_ingreso_completado === false) {
+          setProfile(toFirstLoginProfile(data.user));
+          setMode("first-login");
+        }
+      } catch {
+        // Ignorar errores silenciosos al verificar sesión inicial.
+      }
+    }
+
+    void checkExistingSession();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function handleLoginSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -114,6 +185,27 @@ export function LoginForm() {
         return;
       }
 
+      const meResponse = await fetch("/api/users/me", { cache: "no-store" });
+      const meData = (await meResponse.json().catch(() => ({}))) as {
+        user?: ApiUserRecord;
+        error?: string;
+      };
+
+      if (!meResponse.ok || !meData.user) {
+        setAuthError(
+          meData.error ??
+            "No se pudo verificar tu perfil corporativo. Inténtalo nuevamente.",
+        );
+        return;
+      }
+
+      if (meData.user.primer_ingreso_completado === false) {
+        setProfile(toFirstLoginProfile(meData.user));
+        setProfileFeedback(null);
+        setMode("first-login");
+        return;
+      }
+
       setAuthSuccess("Acceso verificado. Redirigiendo a ATENEA...");
       router.push("/");
       router.refresh();
@@ -126,20 +218,17 @@ export function LoginForm() {
     }
   }
 
-  function handleProfilePreviewSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleProfileSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setProfileFeedback(null);
 
-    const requiredValues = [
-      profile.nombres.trim(),
-      profile.apellidos.trim(),
-      profile.numeroDocumento.trim(),
-      profile.correo.trim(),
-      profile.cargo.trim(),
-      profile.equipo.trim(),
-    ];
+    const nombres = profile.nombres.trim();
+    const apellidos = profile.apellidos.trim();
+    const numeroDocumento = profile.numeroDocumento.trim();
+    const cargo = profile.cargo.trim();
+    const equipo = profile.equipo.trim();
 
-    if (requiredValues.some((value) => value.length === 0)) {
+    if (!nombres || !apellidos || !numeroDocumento || !cargo || !equipo) {
       setProfileFeedback({
         tone: "note",
         message: "Completa todos los campos obligatorios del perfil corporativo.",
@@ -147,12 +236,51 @@ export function LoginForm() {
       return;
     }
 
-    setProfileFeedback({
-      tone: "info",
-      message:
-        `Vista previa validada para ${profile.nombres.trim()} ${profile.apellidos.trim()} (${profile.rol}). ` +
-        "El guardado en base de datos se habilitará en la Fase 2.",
-    });
+    setIsSavingProfile(true);
+    try {
+      const response = await fetch("/api/users/me", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          nombres,
+          apellidos,
+          tipo_documento: profile.tipoDocumento,
+          numero_documento: numeroDocumento,
+          cargo,
+          equipo,
+        }),
+      });
+
+      const data = (await response.json().catch(() => ({}))) as {
+        user?: ApiUserRecord;
+        error?: string;
+      };
+
+      if (!response.ok) {
+        setProfileFeedback({
+          tone: "note",
+          message:
+            data.error ??
+            "No se pudo guardar tu perfil corporativo. Verifica los datos e inténtalo nuevamente.",
+        });
+        return;
+      }
+
+      setProfileFeedback({
+        tone: "info",
+        message: "Perfil corporativo guardado correctamente. Redirigiendo a ATENEA...",
+      });
+      router.push("/");
+      router.refresh();
+    } catch {
+      setProfileFeedback({
+        tone: "note",
+        message:
+          "Ocurrió un error de conexión al guardar tu perfil. Inténtalo nuevamente.",
+      });
+    } finally {
+      setIsSavingProfile(false);
+    }
   }
 
   function updateProfileField<K extends keyof FirstLoginProfile>(
@@ -209,7 +337,6 @@ export function LoginForm() {
       {/* Panel de formulario */}
       <div className="flex flex-col justify-between gap-xl p-2xl sm:p-4xl">
         <div className="flex flex-col gap-xl">
-          {/* Selector entre ingreso estándar y vista previa de primer ingreso */}
           <div className="flex flex-wrap items-center justify-between gap-sm border-b border-line pb-lg">
             <div>
               <h2 className="font-display text-h2 text-ink">
@@ -220,30 +347,25 @@ export function LoginForm() {
               <p className="mt-3xs text-meta text-ink-muted">
                 {mode === "login"
                   ? "Usa tu correo corporativo asignado para ingresar."
-                  : "Formulario preparatorio para completar tus datos corporativos en Fase 2."}
+                  : "Completa tus datos corporativos para activar tu acceso en ATENEA."}
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                setMode((prev) => (prev === "login" ? "first-login" : "login"));
-                setAuthError(null);
-                setAuthSuccess(null);
-                setProfileFeedback(null);
-              }}
-              className={cn(
-                "inline-flex cursor-pointer items-center gap-2xs rounded-pill border px-md py-2xs text-meta font-medium transition-colors duration-(--motion-fast)",
-                mode === "first-login"
-                  ? "border-win-orange bg-tint-orange-bg text-win-orange-deep"
-                  : "border-line-strong bg-white text-ink hover:border-win-orange hover:text-win-orange-deep",
-              )}
-            >
-              <UserPlus aria-hidden="true" className="size-4" />
-              {mode === "login"
-                ? "Primer ingreso — Completar perfil corporativo"
-                : "Volver al inicio de sesión"}
-            </button>
+            {mode === "first-login" ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("login");
+                  setAuthError(null);
+                  setAuthSuccess(null);
+                  setProfileFeedback(null);
+                }}
+                className="inline-flex cursor-pointer items-center gap-2xs rounded-pill border border-line-strong bg-white px-md py-2xs text-meta font-medium text-ink transition-colors duration-(--motion-fast) hover:border-win-orange hover:text-win-orange-deep"
+              >
+                <ArrowLeft aria-hidden="true" className="size-4" />
+                Volver al inicio de sesión
+              </button>
+            ) : null}
           </div>
 
           {mode === "login" ? (
@@ -337,13 +459,13 @@ export function LoginForm() {
             </form>
           ) : (
             <form
-              onSubmit={handleProfilePreviewSubmit}
+              onSubmit={handleProfileSubmit}
               className="flex flex-col gap-md"
               noValidate
             >
-              <Notice tone="insight" title="Vista previa · Fase 2">
-                Estos campos capturan la ficha corporativa del usuario para su primer
-                ingreso. Aún no se persisten en la base de datos.
+              <Notice tone="insight" title="Primer ingreso">
+                Verifica tu correo y rol asignado y completa tus datos corporativos para
+                continuar.
               </Notice>
 
               <div className="grid gap-md sm:grid-cols-2">
@@ -428,12 +550,9 @@ export function LoginForm() {
                     id="profile-correo"
                     type="email"
                     value={profile.correo}
-                    onChange={(event) =>
-                      updateProfileField("correo", event.target.value)
-                    }
-                    placeholder="correo@formacionwin.pe"
-                    required
-                    className={INPUT_CLASS}
+                    readOnly
+                    aria-readonly="true"
+                    className={READONLY_INPUT_CLASS}
                   />
                 </div>
 
@@ -473,20 +592,16 @@ export function LoginForm() {
 
                 <div className="flex flex-col gap-2xs sm:col-span-2">
                   <label htmlFor="profile-rol" className={LABEL_CLASS}>
-                    Rol
+                    Rol asignado
                   </label>
-                  <select
+                  <input
                     id="profile-rol"
+                    type="text"
                     value={profile.rol}
-                    onChange={(event) =>
-                      updateProfileField("rol", event.target.value as CorporateRole)
-                    }
-                    className={INPUT_CLASS}
-                  >
-                    <option value="Administrador">Administrador</option>
-                    <option value="Supervisor">Supervisor</option>
-                    <option value="Asesor">Asesor</option>
-                  </select>
+                    readOnly
+                    aria-readonly="true"
+                    className={READONLY_INPUT_CLASS}
+                  />
                 </div>
               </div>
 
@@ -497,9 +612,12 @@ export function LoginForm() {
               <Button
                 type="submit"
                 variant="dark"
+                disabled={isSavingProfile}
                 className="mt-xs h-(--control-md) w-full text-cta"
               >
-                Validar ficha corporativa (vista previa)
+                {isSavingProfile
+                  ? "Guardando perfil..."
+                  : "Guardar perfil y continuar"}
               </Button>
             </form>
           )}
