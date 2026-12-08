@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Roleplay WIN IA — Acceso Local de Pruebas</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --orange: #ff5a1f;
+      --orange-dark: #e0450d;
+      --green-bg: #dcfce7;
+      --green-text: #166534;
+      --green-border: #bbf7d0;
+      --amber-bg: #fef3c7;
+      --amber-text: #92400e;
+      --amber-border: #fde68a;
+      --red-bg: #fee2e2;
+      --red-text: #991b1b;
+      --red-border: #fecaca;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 860px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+    }
+
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--orange);
+      margin: 0 0 8px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 26px;
+      line-height: 1.2;
+    }
+
+    .subtitle {
+      margin: 0 0 20px;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 16px 18px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      border: 1px solid var(--border);
+      background: var(--amber-bg);
+      color: var(--amber-text);
+      border-color: var(--amber-border);
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .status-bar.online {
+      background: var(--green-bg);
+      color: var(--green-text);
+      border-color: var(--green-border);
+    }
+
+    .status-bar.checking {
+      background: var(--amber-bg);
+      color: var(--amber-text);
+      border-color: var(--amber-border);
+    }
+
+    .status-bar.offline {
+      background: var(--red-bg);
+      color: var(--red-text);
+      border-color: var(--red-border);
+    }
+
+    .status-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1 1 320px;
+    }
+
+    .status-badge {
+      font-size: 15px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-detail {
+      font-size: 13px;
+      opacity: 0.92;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    .btn:active { transform: translateY(1px); }
+
+    .btn-primary {
+      background: var(--orange);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(.disabled) { background: var(--orange-dark); }
+
+    .btn-secondary {
+      background: #ffffff;
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover:not(.disabled) { background: #f8fafc; }
+
+    .btn.disabled,
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .auto-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      font-size: 13px;
+      margin-bottom: 20px;
+    }
+
+    .auto-banner.visible { display: flex; }
+
+    .recovery-panel {
+      display: none;
+      border: 1px solid var(--red-border);
+      background: #fff5f5;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+
+    .recovery-panel.visible { display: block; }
+
+    .recovery-panel h2 {
+      margin: 0 0 12px;
+      font-size: 17px;
+      color: var(--red-text);
+    }
+
+    .recovery-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 640px) {
+      .recovery-grid { grid-template-columns: 1fr; }
+    }
+
+    .recovery-box {
+      background: #ffffff;
+      border: 1px solid var(--red-border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+    }
+
+    .recovery-box h3 {
+      margin: 0 0 6px;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--red-text);
+    }
+
+    .recovery-box p,
+    .recovery-box ul {
+      margin: 0;
+      padding-left: 18px;
+      line-height: 1.5;
+      color: var(--text);
+    }
+
+    .recovery-box p { padding-left: 0; }
+
+    .steps-box {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 13px;
+    }
+
+    .steps-box h3 {
+      margin: 0 0 10px;
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    .steps-box ol {
+      margin: 0;
+      padding-left: 20px;
+      line-height: 1.7;
+    }
+
+    .cmd-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin: 8px 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      word-break: break-all;
+    }
+
+    .copy-btn {
+      background: #334155;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .copy-btn:hover { background: #475569; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 20px;
+    }
+
+    @media (max-width: 640px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .card h2 {
+      margin: 0 0 4px;
+      font-size: 16px;
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .diag-section {
+      margin-top: 24px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      background: #f8fafc;
+    }
+
+    .diag-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .diag-header h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .diag-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .diag-table th,
+    .diag-table td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    .diag-table tr:last-child th,
+    .diag-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .diag-table th {
+      width: 210px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    code {
+      background: #f1f5f9;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--text);
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <p class="eyebrow">Roleplay WIN IA</p>
+    <h1>Acceso local para pruebas</h1>
+    <p class="subtitle">
+      Panel de verificación y acceso seguro a los módulos de entrenamiento, análisis de llamadas y vista de supervisor.
+    </p>
+
+    <div id="statusBar" class="status-bar checking" role="status" aria-live="polite">
+      <div class="status-info">
+        <span id="statusBadge" class="status-badge">🟡 Verificando</span>
+        <span id="statusDetail" class="status-detail">Comprobando puerto 3000 y respuesta HTTP en http://localhost:3000...</span>
+      </div>
+      <div class="actions">
+        <button id="retryBtn" class="btn btn-secondary" type="button">Verificar nuevamente</button>
+        <a id="openMainBtn" class="btn btn-primary disabled" href="http://localhost:3000" aria-disabled="true">Abrir aplicación</a>
+      </div>
+    </div>
+
+    <div id="autoBanner" class="auto-banner">
+      <span id="autoText">Servidor operativo detectado. Abriendo http://localhost:3000 automáticamente en 3s...</span>
+      <button id="cancelAutoBtn" class="btn btn-secondary" type="button">Quedarme en este panel</button>
+    </div>
+
+    <section id="recoveryPanel" class="recovery-panel" aria-label="Guía de recuperación">
+      <h2>Diagnóstico: El servidor de ROLEPLAY WIN IA no está iniciado</h2>
+
+      <div class="recovery-grid">
+        <div class="recovery-box">
+          <h3>Diagnóstico</h3>
+          <p>El servidor de ROLEPLAY WIN IA no está iniciado en este equipo. Se bloqueó la navegación directa para evitar el error <code>ERR_CONNECTION_REFUSED</code>.</p>
+        </div>
+        <div class="recovery-box">
+          <h3>Estado detectado</h3>
+          <ul>
+            <li><strong>Servidor:</strong> Detenido</li>
+            <li><strong>Puerto 3000:</strong> Sin respuesta</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="steps-box">
+        <h3>Pasos de recuperación (para iniciar el sistema)</h3>
+        <ol>
+          <li>Abrir <strong>PowerShell</strong> (o la Terminal de Windows).</li>
+          <li>Ir a la carpeta del proyecto ejecutando:
+            <div class="cmd-row">
+              <span id="cmdCd">cd "C:\Users\jhonn\OneDrive - winet\2. SERVIDOR LOCAL\ROLEPLAY WIN IA\roleplay-win-ia-main"</span>
+              <button class="copy-btn" type="button" data-copy="cmdCd">Copiar</button>
+            </div>
+          </li>
+          <li>Iniciar el servidor de desarrollo ejecutando:
+            <div class="cmd-row">
+              <span id="cmdDev">pnpm dev</span>
+              <button class="copy-btn" type="button" data-copy="cmdDev">Copiar</button>
+            </div>
+            <span style="color: var(--muted);">Alternativa compatible: <code>npm run dev</code> (para ensayos/presentaciones: <code>pnpm build &amp;&amp; pnpm start</code>).</span>
+          </li>
+          <li>Esperar unos segundos hasta que la terminal muestre <code>Ready</code> en <code>http://localhost:3000</code>. Esta página detectará el servidor automáticamente.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="grid" aria-label="Módulos de prueba">
+      <article class="card">
+        <div>
+          <h2>Simulador de práctica</h2>
+          <p>Practica por voz con clientes simulados y revisa el reporte evaluado con la rúbrica.</p>
+        </div>
+        <div>
+          <a class="btn btn-secondary module-link disabled" href="http://localhost:3000/entrenador" aria-disabled="true">Abrir /entrenador</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div>
+          <h2>Análisis de llamadas</h2>
+          <p>Revisa llamadas analizadas, transcripción, criterios de rúbrica y evaluación con IA.</p>
+        </div>
+        <div>
+          <a class="btn btn-secondary module-link disabled" href="http://localhost:3000/llamadas" aria-disabled="true">Abrir /llamadas</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div>
+          <h2>Insights de llamadas</h2>
+          <p>Patrones del equipo, motivos de pérdida, objeciones y análisis rápido de transcripciones.</p>
+        </div>
+        <div>
+          <a class="btn btn-secondary module-link disabled" href="http://localhost:3000/llamadas/insights" aria-disabled="true">Abrir /llamadas/insights</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div>
+          <h2>Vista supervisor</h2>
+          <p>Seguimiento del equipo, comparativa real vs. práctica y asignación de sesiones.</p>
+        </div>
+        <div>
+          <a class="btn btn-secondary module-link disabled" href="http://localhost:3000/coaching" aria-disabled="true">Abrir /coaching</a>
+        </div>
+      </article>
+    </section>
+
+    <section class="diag-section" aria-label="Diagnóstico local">
+      <div class="diag-header">
+        <h2>Diagnóstico local</h2>
+        <span style="font-size: 12px; color: var(--muted);">Requisitos del proyecto: Node.js &gt;= 26 &bull; pnpm 11.11.0</span>
+      </div>
+      <table class="diag-table">
+        <tbody>
+          <tr>
+            <th>Ruta del proyecto</th>
+            <td><code id="diagPath">C:\Users\jhonn\OneDrive - winet\2. SERVIDOR LOCAL\ROLEPLAY WIN IA\roleplay-win-ia-main</code></td>
+          </tr>
+          <tr>
+            <th>Estado del servidor</th>
+            <td id="diagState">🟡 Verificando</td>
+          </tr>
+          <tr>
+            <th>URL activa</th>
+            <td id="diagUrl">Verificando http://localhost:3000...</td>
+          </tr>
+          <tr>
+            <th>Fecha de verificación</th>
+            <td id="diagDate">--</td>
+          </tr>
+          <tr>
+            <th>Resultado de conectividad</th>
+            <td id="diagConnectivity">Comprobando puerto 3000 y tiempo de respuesta...</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    const TARGET_URL = "http://localhost:3000";
+    const CHECK_TIMEOUT_MS = 2500;
+    const POLL_INTERVAL_MS = 4000;
+
+    const statusBar = document.getElementById("statusBar");
+    const statusBadge = document.getElementById("statusBadge");
+    const statusDetail = document.getElementById("statusDetail");
+    const retryBtn = document.getElementById("retryBtn");
+    const openMainBtn = document.getElementById("openMainBtn");
+    const recoveryPanel = document.getElementById("recoveryPanel");
+    const autoBanner = document.getElementById("autoBanner");
+    const autoText = document.getElementById("autoText");
+    const cancelAutoBtn = document.getElementById("cancelAutoBtn");
+    const moduleLinks = Array.from(document.querySelectorAll(".module-link"));
+    const allTargetLinks = [openMainBtn, ...moduleLinks];
+
+    const diagState = document.getElementById("diagState");
+    const diagUrl = document.getElementById("diagUrl");
+    const diagDate = document.getElementById("diagDate");
+    const diagConnectivity = document.getElementById("diagConnectivity");
+
+    let isServerOnline = false;
+    let autoRedirectTimer = null;
+    let autoRedirectCancelled = false;
+    let hasTriggeredInitialAutoOpen = false;
+    let pollTimer = null;
+
+    function formatNow() {
+      return new Date().toLocaleString("es-PE", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+    }
+
+    function setLinksEnabled(enabled) {
+      allTargetLinks.forEach((link) => {
+        if (enabled) {
+          link.classList.remove("disabled");
+          link.setAttribute("aria-disabled", "false");
+        } else {
+          link.classList.add("disabled");
+          link.setAttribute("aria-disabled", "true");
+        }
+      });
+    }
+
+    function cancelAutoRedirect() {
+      if (autoRedirectTimer) {
+        clearInterval(autoRedirectTimer);
+        autoRedirectTimer = null;
+      }
+      autoRedirectCancelled = true;
+      autoBanner.classList.remove("visible");
+    }
+
+    function startAutoRedirect() {
+      if (autoRedirectCancelled || hasTriggeredInitialAutoOpen) return;
+      hasTriggeredInitialAutoOpen = true;
+
+      let remaining = 3;
+      autoBanner.classList.add("visible");
+      autoText.textContent = "Servidor operativo detectado. Abriendo " + TARGET_URL + " automáticamente en " + remaining + "s...";
+
+      autoRedirectTimer = setInterval(() => {
+        remaining -= 1;
+        if (remaining <= 0) {
+          clearInterval(autoRedirectTimer);
+          autoRedirectTimer = null;
+          window.location.href = TARGET_URL;
+        } else {
+          autoText.textContent = "Servidor operativo detectado. Abriendo " + TARGET_URL + " automáticamente en " + remaining + "s...";
+        }
+      }, 1000);
+    }
+
+    function scheduleNextPoll() {
+      if (pollTimer) clearTimeout(pollTimer);
+      if (!isServerOnline) {
+        pollTimer = setTimeout(() => {
+          checkServer({ silent: true });
+        }, POLL_INTERVAL_MS);
+      }
+    }
+
+    async function checkServer(options = {}) {
+      const silent = Boolean(options.silent);
+      if (!silent) {
+        statusBar.className = "status-bar checking";
+        statusBadge.textContent = "🟡 Verificando";
+        statusDetail.textContent = "Validando puerto 3000, respuesta HTTP y tiempo de respuesta...";
+        diagState.textContent = "🟡 Verificando";
+        diagUrl.textContent = "Verificando " + TARGET_URL + "...";
+        diagConnectivity.textContent = "Comprobando conectividad en puerto 3000...";
+      }
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), CHECK_TIMEOUT_MS);
+      const startedAt = performance.now();
+
+      try {
+        const response = await fetch(TARGET_URL, {
+          mode: "no-cors",
+          cache: "no-store",
+          signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+
+        const elapsedMs = Math.max(1, Math.round(performance.now() - startedAt));
+        const httpSummary = response.type === "opaque"
+          ? "Respuesta HTTP recibida (origen local verificado)"
+          : "HTTP " + response.status + " OK";
+
+        isServerOnline = true;
+        setLinksEnabled(true);
+        recoveryPanel.classList.remove("visible");
+
+        statusBar.className = "status-bar online";
+        statusBadge.textContent = "🟢 Operativo";
+        statusDetail.textContent = "Puerto 3000 activo en " + TARGET_URL + " (" + elapsedMs + " ms).";
+
+        diagState.textContent = "🟢 Operativo";
+        diagUrl.innerHTML = '<a href="' + TARGET_URL + '">' + TARGET_URL + "</a>";
+        diagDate.textContent = formatNow();
+        diagConnectivity.textContent = "Conectado — " + httpSummary + " en " + elapsedMs + " ms (Puerto 3000 activo).";
+
+        startAutoRedirect();
+      } catch (err) {
+        clearTimeout(timeoutId);
+        cancelAutoRedirect();
+        hasTriggeredInitialAutoOpen = false;
+        autoRedirectCancelled = false;
+
+        isServerOnline = false;
+        setLinksEnabled(false);
+        recoveryPanel.classList.add("visible");
+
+        const isTimeout = err && err.name === "AbortError";
+        const reason = isTimeout
+          ? "Tiempo de espera agotado (" + CHECK_TIMEOUT_MS + " ms) en puerto 3000."
+          : "Puerto 3000 sin respuesta (ERR_CONNECTION_REFUSED prevenido).";
+
+        statusBar.className = "status-bar offline";
+        statusBadge.textContent = "🔴 Detenido";
+        statusDetail.textContent = "El servidor de ROLEPLAY WIN IA no está iniciado en " + TARGET_URL + ".";
+
+        diagState.textContent = "🔴 Detenido";
+        diagUrl.textContent = "Sin URL activa (objetivo: " + TARGET_URL + ")";
+        diagDate.textContent = formatNow();
+        diagConnectivity.textContent = "Sin conexión — " + reason;
+
+        scheduleNextPoll();
+      }
+    }
+
+    allTargetLinks.forEach((link) => {
+      link.addEventListener("click", (event) => {
+        if (!isServerOnline) {
+          event.preventDefault();
+          recoveryPanel.classList.add("visible");
+          recoveryPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+      });
+    });
+
+    document.querySelectorAll(".copy-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const targetId = btn.getAttribute("data-copy");
+        const source = document.getElementById(targetId);
+        if (!source) return;
+        try {
+          await navigator.clipboard.writeText(source.textContent.trim());
+          const prev = btn.textContent;
+          btn.textContent = "¡Copiado!";
+          setTimeout(() => { btn.textContent = prev; }, 1500);
+        } catch {
+          btn.textContent = "Copiar manual";
+        }
+      });
+    });
+
+    retryBtn.addEventListener("click", () => {
+      autoRedirectCancelled = true;
+      checkServer();
+    });
+    cancelAutoBtn.addEventListener("click", cancelAutoRedirect);
+
+    checkServer();
+  </script>
+</body>
+</html>

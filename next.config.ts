@@ -11,6 +11,21 @@ const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: ["lucide-react"],
   },
+  outputFileTracingIncludes: {
+    "/api/evaluate/atc": [
+      "./conocimiento/atc/manuales-procesos/**/*.md",
+      "./conocimiento/atc/manuales-procesos/**/*.txt",
+    ],
+  },
+  outputFileTracingExcludes: {
+    "*": [
+      "./conocimiento/atc/llamadas/**",
+      "./**/*.wav",
+      "./**/*.docx",
+      "./**/*.pdf",
+      "./**/*.xlsx",
+    ],
+  },
 };
 
 export default nextConfig;
