@@ -564,4 +564,32 @@
   3. **Compatibilidad Node.js 22 LTS (Vercel):** Actualizado `"engines": { "node": ">=22" }` en `package.json` tras confirmar que ninguna dependencia exige Node 26.
 - **Validaciones técnicas:** `pnpm typecheck` (`0`), `pnpm lint` (`0`), `pnpm build` (`80/80` páginas estáticas) y `pnpm start` (`200 OK` en `/`, `/admin/escenarios`, `/admin/personas-ia`, `/api/admin/scenarios`, `/api/admin/personas`).
 
+---
+
+## SECCIÓN 20: RFC-0043 — IMPLEMENTACIÓN DE ACCESO Y USUARIOS SUPABASE
+
+- **Fecha:** 2026-12-08
+- **Estado:** Diseño Arquitectónico y Base UI de `/login` Completados *(sin creación de usuarios en Supabase, sin migración de roles ni aplicación de SQL en vivo)*
+- **Entregables principales:**
+  - Modelo corporativo propuesto: [0003_users_corporate_model.sql](file:///c:/Users/jhonn/OneDrive%20-%20winet/2.%20SERVIDOR%20LOCAL/ATENEA/roleplay-win-ia-main/supabase/proposed/0003_users_corporate_model.sql)
+  - Flujo UI de acceso (`/login`): `app/login/page.tsx` y `components/auth/login-form.tsx`
+- **Modelo `public.users` propuesto & Flujo de integración Supabase Auth:**
+  1. **Tabla `public.users` (extiende `auth.users`):** `id` (PK FK `auth.users(id)`), `nombres`, `apellidos`, `correo` (`unique`), `dni_ce` (`unique`), `tipo_documento` (`DNI` | `CE`), `cargo`, `equipo`, `rol` (`Administrador` | `Supervisor` | `Asesor`), `estado` (`activo` | `inactivo` | `pendiente`), `fecha_creacion` y `fecha_ultimo_acceso`, con índices por `rol`, `equipo`, `estado`, `correo` y `dni_ce`.
+  2. **Flujo de autenticación:** `/login` autentica contra Supabase Auth (`signInWithPassword`), refresca sesión mediante `proxy.ts` (`@supabase/ssr`), y en `T3` reemplazará el selector temporal en `localStorage` (`components/auth/role-context.tsx` y `lib/auth/roles.ts`) leyendo la sesión y el perfil corporativo real desde `public.users` + `app_metadata`.
+  3. **Sincronización y coexistencia:** Triggers propuestos `handle_new_corporate_user()` y `sync_corporate_user_last_access()` en `supabase/proposed/0003_users_corporate_model.sql`, manteniendo `public.profiles` (`0001_initial_schema.sql`) intacto hasta el cutover coordinado de `T2/T3`.
+- **Validación obligatoria — 40 usuarios iniciales (`capa01@formacionwin.pe` … `capa40@formacionwin.pe`):**
+  - **Restricción vigente:** No se ha creado ninguna cuenta en Supabase durante `RFC-0043`.
+  - **Opción A (Automática vía script `auth.admin.createUser`):** Viable para alta rápida de credenciales genéricas, pero insuficiente por sí sola si no incorpora atributos nominales (`dni_ce`, `cargo`, `equipo`, `rol`).
+  - **Opción B (Manual vía Dashboard):** Descartada/no requerida por ser propensa a errores operativos en lotes de 40+ cuentas y carecer de trazabilidad reproducible.
+  - **Opción C (Recomendada — CSV + Importación masiva Admin API):** Consolidar nómina en CSV (`nombres`, `apellidos`, `correo`, `dni_ce`, `tipo_documento`, `cargo`, `equipo`, `rol`) y ejecutar script idempotente con `SUPABASE_SERVICE_ROLE_KEY` usando `supabase.auth.admin.createUser()` (asignando `app_metadata.rol` / `app_metadata.estado` y metadatos para `public.users`).
+- **Mejores prácticas definidas:**
+  - **Password reset:** Flujo oficial `resetPasswordForEmail` + ruta de actualización de contraseña con PKCE/SSR, evitando contraseñas compartidas o permanentes en texto plano.
+  - **Gestión de roles (`app_metadata` + RLS):** Almacenar `rol` y `estado` autoritativos en `auth.users.raw_app_meta_data` (solo modificable vía `service_role`) y validar en RLS mediante `current_corporate_user_role()` + políticas estrictas en `public.users` que impiden auto-escalamiento en `UPDATE`.
+  - **Onboarding / Offboarding:** Onboarding en estado `pendiente` → `activo` tras primer acceso/validación; offboarding mediante **soft-delete** (`estado = 'inactivo'`) combinado con `auth.admin.updateUserById(id, { ban_duration: '876000h' })` para revocar sesiones sin perder historial de prácticas ni certificaciones.
+- **Riesgos identificados:**
+  1. **Cuentas genéricas compartidas vs. DNI nominal:** Usar `capa01..capa40@formacionwin.pe` sin asociar `dni_ce` único impide trazabilidad individual de evaluaciones y certificaciones.
+  2. **Distribución inicial de contraseñas:** Entregar claves iniciales por canales no seguros expone accesos; mitigar con enlaces de activación/reset individual o rotación forzada en primer ingreso.
+  3. **Transición RLS `profiles` → `users`:** Las políticas actuales en `0001_initial_schema.sql` consultan `public.profiles` vía `current_user_role()`; la migración debe ejecutarse en una ventana atómica en `T2/T3`.
+  4. **Ausencia de protección de rutas en `proxy.ts`:** Actualmente `proxy.ts` solo refresca la sesión Supabase (`supabase.auth.getUser()`) sin redirigir rutas protegidas a `/login` hasta completar la migración de roles en `T3`.
+
 

@@ -51,7 +51,7 @@
   - Sesiones.
   - Roles reales.
   - Eliminación de `localStorage` para perfiles.
-- **Estado:** `Pendiente`
+- **Estado:** `Pendiente` *(avance `RFC-0043`: UI base de `/login`, modelo corporativo propuesto `public.users` en `supabase/proposed/0003_users_corporate_model.sql` y estrategia de provisión CSV + Admin API para `capa01..capa40@formacionwin.pe`; pendiente provisión en vivo y migración de roles)*
 
 ---
 
