@@ -1,6 +1,7 @@
 import { ArrowRight, Trophy } from "lucide-react";
 import type { Metadata } from "next";
 
+import { InsightsAreaShell } from "@/components/calls/insights-area-shell";
 import { TranscriptAnalyzer } from "@/components/calls/transcript-analyzer";
 import { BarList } from "@/components/charts/bar-list";
 import { ColumnChart } from "@/components/charts/column-chart";
@@ -34,14 +35,11 @@ export default function CallInsightsPage() {
   const totalLost = LOSS_REASONS.reduce((sum, row) => sum + row.count, 0);
   const worstMoment = [...LOSS_MOMENTS].sort((a, b) => b.share - a.share)[0]!;
 
-  return (
+  const salesSection = (
     <>
-      <PageHeader
-        eyebrow="Pilar 2 · Cómo llamar mejor"
-        title="Insights de llamadas"
-        description="Lo que hoy no se registra: por qué se pierden las ventas, en qué momento y qué hacen distinto los mejores asesores."
-        meta={<Badge tone="note">{INSIGHTS_PERIOD}</Badge>}
-      />
+      <div className="flex items-center gap-xs">
+        <Badge tone="note">{INSIGHTS_PERIOD}</Badge>
+      </div>
 
       <div className="grid grid-cols-2 gap-xl max-[1100px]:grid-cols-1">
         <Card eyebrow="Motivos de pérdida" title={`Por qué se pierden ${formatNumber(totalLost)} ventas`} description="Clasificados por la IA a partir de la transcripción.">
@@ -177,6 +175,18 @@ export default function CallInsightsPage() {
       </Card>
 
       <TranscriptAnalyzer />
+    </>
+  );
+
+  return (
+    <>
+      <PageHeader
+        eyebrow="Pilar 2 · Cómo llamar mejor"
+        title="Insights de llamadas"
+        description="Lo que hoy no se registra: motivos de pérdida en Ventas, detonantes de hostilidad y adherencia al protocolo en ATC, y próximas áreas."
+      />
+
+      <InsightsAreaShell salesSection={salesSection} />
     </>
   );
 }

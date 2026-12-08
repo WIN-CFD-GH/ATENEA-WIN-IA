@@ -4,6 +4,11 @@
   display: grid;
   grid-template-columns: var(--app-sidebar-w) minmax(0, 1fr);
   min-height: 100dvh;
+  transition: grid-template-columns var(--motion-fast) var(--ease-out);
+}
+
+.shell:has([data-collapsed="true"]) {
+  --app-sidebar-w: 76px;
 }
 
 .content {

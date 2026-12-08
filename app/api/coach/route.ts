@@ -17,12 +17,19 @@ function errorResponse(status: number, error: CoachErrorCode, message: string): 
   });
 }
 
+function unconfiguredResponse(): Response {
+  return Response.json(
+    { configured: false, reason: "coach_unavailable", message: "Coaching IA aún no configurado" },
+    { status: 200, headers: { "Cache-Control": "no-store" } },
+  );
+}
+
 /**
  * POST /api/coach `{ personaId, turns }` → `CoachResponse`.
  * Live coaching during a voice practice: classify the situation with OpenAI
  * Decisions, then pick an approved playbook card. The persona is looked up
  * here by id (public fields only); persona text is never taken from the client.
- * 400 invalid input or unknown persona · 503 not configured · 502 upstream failure or timeout.
+ * 400 invalid input or unknown persona · 200 configured=false when unconfigured · 502 upstream failure or timeout.
  */
 export async function POST(request: Request): Promise<Response> {
   const declared = Number(request.headers.get("content-length") ?? "0");
@@ -42,7 +49,7 @@ export async function POST(request: Request): Promise<Response> {
   const persona = Object.hasOwn(PERSONA_BY_ID, check.request.personaId) ? PERSONA_BY_ID[check.request.personaId] : undefined;
   if (persona === undefined) return errorResponse(400, "invalid_request", "La persona indicada no existe.");
 
-  if (!coachConfigured()) return errorResponse(503, "coach_unavailable", "El coaching en vivo no está configurado en este entorno.");
+  if (!coachConfigured()) return unconfiguredResponse();
 
   try {
     const result = await getCoachSignals({ turns: check.request.turns, persona: personaContext(persona) }, request.signal);
@@ -64,7 +71,7 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json(payload, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (error instanceof CoachError && error.failure === "unavailable") {
-      return errorResponse(503, "coach_unavailable", "El coaching en vivo no está configurado en este entorno.");
+      return unconfiguredResponse();
     }
     const failure = error instanceof CoachError ? error.failure : "unexpected";
     const status = error instanceof CoachError ? error.status : undefined;

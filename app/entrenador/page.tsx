@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { SameRubricChip, ScorePill } from "@/components/shared/domain-badges";
+import { AcademyRoleShell } from "@/components/trainer/academy-role-shell";
 import { PersonaCard } from "@/components/trainer/persona-card";
 import { ScenarioGenerator } from "@/components/trainer/scenario-generator";
+import { ScenarioSelector } from "@/components/trainer/scenario-selector";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Notice } from "@/components/ui/notice";
@@ -12,6 +14,7 @@ import { TABLE } from "@/components/ui/table";
 import { LOSS_REASON_LABELS } from "@/lib/domain/calls";
 import { weightedScore } from "@/lib/domain/rubric";
 import { draftPersonaFromCall } from "@/lib/domain/scenario";
+import { getCommercialSimulationScenarios } from "@/lib/domain/simulation-scenarios";
 import { PRACTICE_OUTCOME_LABELS } from "@/lib/domain/trainer";
 import { formatClock } from "@/lib/format";
 import { ADVISOR_BY_ID, advisorShortName } from "@/lib/mock/advisors";
@@ -27,6 +30,8 @@ export default async function TrainerPage({ searchParams }: Props) {
   const { desde } = await searchParams;
   const fromCall = typeof desde === "string" ? desde : undefined;
 
+  const commercialScenarios = getCommercialSimulationScenarios();
+
   const options = LOST_CALLS.map((call) => ({
     id: call.id,
     label: `${call.id} · ${call.customerName} · ${call.analysis.lossReason === undefined ? "No venta" : LOSS_REASON_LABELS[call.analysis.lossReason.value]}`,
@@ -37,7 +42,22 @@ export default async function TrainerPage({ searchParams }: Props) {
   const lastReportFor = (personaId: string) =>
     [...PRACTICE_SESSIONS].reverse().find((session) => session.personaId === personaId)?.id;
 
-  return (
+  const advisorView = (
+    <>
+      <PageHeader
+        eyebrow="Academia Comercial"
+        title="Simulador Comercial"
+        description="Practica tus habilidades de venta en conversaciones simuladas por voz."
+        meta={<Badge tone="ready">{commercialScenarios.length} escenarios disponibles</Badge>}
+      />
+      <ScenarioSelector
+        eyebrow="Academia Comercial · Modo Asesor"
+        scenarios={commercialScenarios}
+      />
+    </>
+  );
+
+  const staffView = (
     <>
       <PageHeader
         eyebrow="Pilar 2 · Cómo llamar mejor"
@@ -125,4 +145,6 @@ export default async function TrainerPage({ searchParams }: Props) {
       </Notice>
     </>
   );
+
+  return <AcademyRoleShell advisorView={advisorView} staffView={staffView} />;
 }

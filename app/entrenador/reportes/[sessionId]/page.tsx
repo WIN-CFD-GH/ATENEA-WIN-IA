@@ -11,14 +11,14 @@ import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
+import { getAdvisorById, getPersonaById, getPracticeSessionById } from "@/lib/data/repository";
 import { PRACTICE_OUTCOME_LABELS } from "@/lib/domain/trainer";
 import { formatClock } from "@/lib/format";
-import { ADVISOR_BY_ID } from "@/lib/mock/advisors";
-import { PERSONA_BY_ID, PRACTICE_SESSIONS, PRACTICE_SESSION_BY_ID } from "@/lib/mock/trainer";
+import { PRACTICE_SESSIONS } from "@/lib/mock/trainer";
 
 type Params = { params: Promise<{ sessionId: string }> };
 
-export const dynamicParams = false;
+export const dynamicParams = true;
 
 export function generateStaticParams() {
   return PRACTICE_SESSIONS.map((session) => ({ sessionId: session.id }));
@@ -31,11 +31,13 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 export default async function PracticeReportPage({ params }: Params) {
   const { sessionId } = await params;
-  const session = PRACTICE_SESSION_BY_ID[sessionId];
-  if (session === undefined) notFound();
-  const persona = PERSONA_BY_ID[session.personaId];
-  const advisor = ADVISOR_BY_ID[session.advisorId];
-  if (persona === undefined || advisor === undefined) notFound();
+  const session = await getPracticeSessionById(sessionId);
+  if (session === null) notFound();
+  const [persona, advisor] = await Promise.all([
+    getPersonaById(session.personaId),
+    getAdvisorById(session.advisorId),
+  ]);
+  if (persona === null || advisor === null) notFound();
 
   return (
     <>
