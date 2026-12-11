@@ -37,45 +37,50 @@ export async function GET(request: Request): Promise<Response> {
     : await createSupabaseServerClient();
 
   let authUserId: string | null = null;
+  let corporateRole: string | null = null;
+  let supervisorTeam: string | null = null;
   let isAsesor = false;
   let allowedAcademies: string[] | null = null;
   let profileAdvisorId: string | null = null;
 
   if (supabaseConfigured()) {
-    try {
-      const serverClient = await createSupabaseServerClient();
-      const {
-        data: { user },
-      } = await serverClient.auth.getUser();
-      if (user) {
-        authUserId = user.id;
-        const [{ data: corporateUser }, { data: profile }] = await Promise.all([
-          supabase
-            .from("users")
-            .select("rol, academias_habilitadas, academia_principal")
-            .eq("auth_user_id", user.id)
-            .maybeSingle(),
-          supabase
-            .from("profiles")
-            .select("advisor_id")
-            .eq("id", user.id)
-            .maybeSingle(),
-        ]);
+    const serverClient = await createSupabaseServerClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await serverClient.auth.getUser();
 
-        if (profile && typeof profile.advisor_id === "string" && profile.advisor_id.trim()) {
-          profileAdvisorId = profile.advisor_id.trim();
-        }
+    if (authError || !user) {
+      return Response.json({ error: "No autenticado." }, { status: 401 });
+    }
 
-        if (corporateUser?.rol === "Asesor") {
-          isAsesor = true;
-          allowedAcademies = normalizeAcademiesList(
-            corporateUser.academias_habilitadas,
-            normalizeAcademy(corporateUser.academia_principal),
-          );
-        }
-      }
-    } catch {
-      // Ignore auth lookup errors and fall back to standard query.
+    authUserId = user.id;
+    const [{ data: corporateUser }, { data: profile }] = await Promise.all([
+      supabase
+        .from("users")
+        .select("rol, equipo, academias_habilitadas, academia_principal")
+        .eq("auth_user_id", user.id)
+        .maybeSingle(),
+      supabase
+        .from("profiles")
+        .select("advisor_id")
+        .eq("id", user.id)
+        .maybeSingle(),
+    ]);
+
+    if (profile && typeof profile.advisor_id === "string" && profile.advisor_id.trim()) {
+      profileAdvisorId = profile.advisor_id.trim();
+    }
+
+    corporateRole = typeof corporateUser?.rol === "string" ? corporateUser.rol : "Asesor";
+    supervisorTeam = typeof corporateUser?.equipo === "string" ? corporateUser.equipo.trim() : null;
+
+    if (corporateRole === "Asesor") {
+      isAsesor = true;
+      allowedAcademies = normalizeAcademiesList(
+        corporateUser?.academias_habilitadas,
+        normalizeAcademy(corporateUser?.academia_principal),
+      );
     }
   }
 
@@ -105,6 +110,15 @@ export async function GET(request: Request): Promise<Response> {
       query = query.eq("auth_user_id", authUserId);
     }
   } else {
+    if (corporateRole === "Supervisor") {
+      if (!supervisorTeam) {
+        return Response.json(
+          { sessions: [], source: "supabase" },
+          { headers: { "Cache-Control": "no-store" } },
+        );
+      }
+      query = query.eq("team", supervisorTeam);
+    }
     if (academy && ALLOWED_ACADEMIES.has(academy)) {
       query = query.eq("academy", academy);
     }

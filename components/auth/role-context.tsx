@@ -114,12 +114,6 @@ function getDemoAcademyServerSnapshot(): AcademyId {
 }
 
 export function RoleProvider({ children }: { children: ReactNode }) {
-  const localRole = useSyncExternalStore(subscribeRole, getRoleSnapshot, getServerSnapshot);
-  const localDemoAcademy = useSyncExternalStore(
-    subscribeDemoAcademy,
-    getDemoAcademySnapshot,
-    getDemoAcademyServerSnapshot,
-  );
   const [authRole, setAuthRole] = useState<RoleId | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
@@ -235,11 +229,11 @@ export function RoleProvider({ children }: { children: ReactNode }) {
     return [academiaPrincipal];
   }, [authAcademiasHabilitadas, academiaPrincipal]);
 
-  const setRole = useCallback((_nextRole: RoleId) => {
+  const setRole = useCallback(() => {
     // Rol controlado exclusivamente por Supabase (RFC-0050).
   }, []);
 
-  const setDemoAcademy = useCallback((_academy: AcademyId) => {
+  const setDemoAcademy = useCallback(() => {
     // Academia controlada exclusivamente por Supabase (RFC-0050).
   }, []);
 

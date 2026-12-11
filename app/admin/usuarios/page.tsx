@@ -1,10 +1,10 @@
 import { Check, UserCog, X } from "lucide-react";
 import type { Metadata } from "next";
 
+import { UserAcademyManager } from "@/components/admin/user-academy-manager";
 import { RoleGuard } from "@/components/auth/role-guard";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { Notice } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { TABLE } from "@/components/ui/table";
 import { PERMISSION_MATRIX_ROWS, ROLE_LIST } from "@/lib/auth/roles";
@@ -31,14 +31,12 @@ export default function AdminUsuariosPage() {
     <RoleGuard permission="view:usuarios">
       <PageHeader
         eyebrow="Vista Administrador · Administración"
-        title="Usuarios y Matriz de Roles"
-        description="Estructura base de roles (Administrador, Supervisor, Asesor) y control de acceso por menú."
-        meta={<Badge tone="orange">Prioridad 1 · RFC-0019</Badge>}
+        title="Usuarios, Academias y Matriz de Roles"
+        description="Gestión de cuentas corporativas en Supabase, asignación de academias e historial de modificaciones."
+        meta={<Badge tone="orange">RFC-0051 · Supabase Auth</Badge>}
       />
 
-      <Notice tone="note" title="Selector temporal activo">
-        Mientras se implementa la autenticación definitiva, usa el selector de perfil en la barra superior para probar cada experiencia.
-      </Notice>
+      <UserAcademyManager />
 
       <section aria-label="Roles definidos" className="grid grid-cols-3 gap-md pt-xl max-[900px]:grid-cols-1">
         {ROLE_LIST.map((role) => (

@@ -6,12 +6,12 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
-import { ACADEMY_LABELS, normalizeAcademy } from "@/lib/auth/academies";
+import { normalizeAcademy, type AcademyId } from "@/lib/auth/academies";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { supabaseConfigured } from "@/lib/supabase/env";
 import { cn } from "@/lib/utils";
 
-type DocumentType = "DNI" | "CE";
+type DocumentType = "DNI" | "PTP" | "CE";
 type CorporateRole = "Administrador" | "Supervisor" | "Asesor";
 
 type FirstLoginProfile = {
@@ -22,9 +22,17 @@ type FirstLoginProfile = {
   correo: string;
   cargo: string;
   equipo: string;
-  academia: string;
+  academiaPrincipal: AcademyId;
   rol: CorporateRole;
 };
+
+const FIRST_LOGIN_ACADEMIES: readonly { id: AcademyId; label: string }[] = [
+  { id: "comercial", label: "Comercial" },
+  { id: "atc", label: "Atención al Cliente (ATC)" },
+  { id: "fidelizaciones", label: "Fidelizaciones" },
+  { id: "reclamos", label: "Reclamos" },
+  { id: "at", label: "Atención Tecnológica (AT)" },
+];
 
 const INITIAL_PROFILE: FirstLoginProfile = {
   nombres: "",
@@ -34,7 +42,7 @@ const INITIAL_PROFILE: FirstLoginProfile = {
   correo: "",
   cargo: "",
   equipo: "",
-  academia: "Comercial",
+  academiaPrincipal: "comercial",
   rol: "Asesor",
 };
 
@@ -67,8 +75,13 @@ function toFirstLoginProfile(user: ApiUserRecord): FirstLoginProfile {
     user.rol === "Administrador" || user.rol === "Supervisor" || user.rol === "Asesor"
       ? user.rol
       : "Asesor";
-  const tipoDocumento: DocumentType = user.tipo_documento === "CE" ? "CE" : "DNI";
-  const academia = ACADEMY_LABELS[normalizeAcademy(user.academia_principal)];
+  const tipoDocumento: DocumentType =
+    user.tipo_documento === "CE"
+      ? "CE"
+      : user.tipo_documento === "PTP"
+        ? "PTP"
+        : "DNI";
+  const academiaPrincipal = normalizeAcademy(user.academia_principal);
 
   return {
     nombres: user.nombres ?? "",
@@ -78,7 +91,7 @@ function toFirstLoginProfile(user: ApiUserRecord): FirstLoginProfile {
     correo: user.correo ?? "",
     cargo: user.cargo ?? "",
     equipo: user.equipo ?? "",
-    academia,
+    academiaPrincipal,
     rol,
   };
 }
@@ -134,13 +147,6 @@ export function LoginForm() {
     const resetMode = params.get("mode") === "reset";
     const inactivo = params.get("inactivo") === "1";
 
-    if (inactivo) {
-      setAuthError("Tu usuario corporativo se encuentra inactivo. Contacta al administrador.");
-    }
-    if (resetMode) {
-      setMode("reset");
-    }
-
     const supabase = createSupabaseBrowserClient();
     const {
       data: { subscription },
@@ -154,6 +160,12 @@ export function LoginForm() {
 
     async function checkExistingSession() {
       try {
+        if (inactivo) {
+          setAuthError("Tu usuario corporativo se encuentra inactivo. Contacta al administrador.");
+        }
+        if (resetMode) {
+          setMode("reset");
+        }
         const {
           data: { user },
         } = await supabase.auth.getUser();
@@ -353,6 +365,7 @@ export function LoginForm() {
           numero_documento: numeroDocumento,
           cargo,
           equipo,
+          academia_principal: profile.academiaPrincipal,
         }),
       });
 
@@ -773,13 +786,14 @@ export function LoginForm() {
                     className={INPUT_CLASS}
                   >
                     <option value="DNI">DNI</option>
+                    <option value="PTP">PTP</option>
                     <option value="CE">CE</option>
                   </select>
                 </div>
 
                 <div className="flex flex-col gap-2xs">
                   <label htmlFor="profile-dni-ce" className={LABEL_CLASS}>
-                    DNI o CE
+                    Número de documento ({profile.tipoDocumento})
                   </label>
                   <input
                     id="profile-dni-ce"
@@ -846,16 +860,25 @@ export function LoginForm() {
 
                 <div className="flex flex-col gap-2xs">
                   <label htmlFor="profile-academia" className={LABEL_CLASS}>
-                    Academia asignada
+                    Campaña o academia
                   </label>
-                  <input
+                  <select
                     id="profile-academia"
-                    type="text"
-                    value={profile.academia}
-                    readOnly
-                    aria-readonly="true"
-                    className={READONLY_INPUT_CLASS}
-                  />
+                    value={profile.academiaPrincipal}
+                    onChange={(event) =>
+                      updateProfileField(
+                        "academiaPrincipal",
+                        event.target.value as AcademyId,
+                      )
+                    }
+                    className={INPUT_CLASS}
+                  >
+                    {FIRST_LOGIN_ACADEMIES.map((ac) => (
+                      <option key={ac.id} value={ac.id}>
+                        {ac.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <div className="flex flex-col gap-2xs">

@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" } as const;
 
-type TipoDocumento = "DNI" | "CE";
+type TipoDocumento = "DNI" | "PTP" | "CE";
 
 interface UpdateMePayload {
   nombres: string;
@@ -72,10 +72,10 @@ function validateUpdatePayload(
   if (!apellidos) {
     return { ok: false, error: "El campo Apellidos es obligatorio." };
   }
-  if (tipoDocumento !== "DNI" && tipoDocumento !== "CE") {
+  if (tipoDocumento !== "DNI" && tipoDocumento !== "PTP" && tipoDocumento !== "CE") {
     return {
       ok: false,
-      error: "El tipo de documento debe ser DNI o CE.",
+      error: "El tipo de documento debe ser DNI, PTP o CE.",
     };
   }
   if (!numeroDocumento) {

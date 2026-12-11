@@ -115,3 +115,15 @@
   - `app/primer-ingreso/page.tsx` (completar perfil corporativo en `public.users`)
 - **Pruebas realizadas:** Verificación de tipos en módulos de autenticación, validación de políticas RLS y columnas de `public.users` en Supabase, y despliegue/verificación en Vercel.
 - **Resultado final:** Acceso corporativo único operativo en producción con rol automático desde Supabase y sin selector manual.
+
+### RFC-0051 — USUARIOS CORPORATIVOS Y TRAZABILIDAD SUPABASE
+- **Fecha:** 2026-12-11
+- **Prioridad:** Crítica
+- **Estado:** `Completado`
+- **Objetivo:** Habilitar las 40 cuentas corporativas (`capa01@formacionwin.pe` – `capa40@formacionwin.pe`) en Supabase Auth, soportar `DNI/PTP/CE` y selección de academia en primer ingreso, registrar historial de cambios de academia y reforzar la trazabilidad y RLS por rol.
+- **Componentes modificados:**
+  - `supabase/migrations/20261211_rfc0051_users_ptp_and_academy_history.sql` (`users_tipo_documento_check` con `PTP`, tabla `user_academy_history`, trigger `trg_log_user_academy_change`, políticas RLS en `practice_sessions`)
+  - `app/api/users/me/route.ts` y `components/auth/login-form.tsx` (soporte `DNI`/`PTP`/`CE` y selección de campaña/academia en primer ingreso)
+  - `app/api/sessions/route.ts` (autenticación obligatoria y aislamiento por asesor/equipo/academia)
+  - `app/api/admin/users/route.ts`, `components/admin/user-academy-manager.tsx`, `app/admin/usuarios/page.tsx` (gestión de academias e historial de modificaciones para Administrador)
+- **Resultado final:** 40 cuentas corporativas verificadas sin duplicados, trazabilidad completa de prácticas y auditoría de academias en Supabase.

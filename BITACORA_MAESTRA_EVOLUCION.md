@@ -369,6 +369,7 @@
 | **v1.3.5** | **Hardening Previo a Supabase y Vercel (`RFC-0039`)** | 2026-12-07 | Repositorios `ScenarioRepository`/`PersonaRepository`, guards `requireRole`/`requireAdmin`/`requireSupervisor` y `engines.node >= 22`. Dictamen: `ATENEA CLOUD READY`. |
 | **v1.3.6** | **Corrección de ElevenLabs en Producción (`RFC-0049`)** | 2026-12-11 | Auditoría de variables (`.env.local` vs Vercel), verificación de `process.env.ELEVENLABS_API_KEY` en `lib/voice/server.ts` y `app/api/voice/*`, y reasignación del alias de producción `atenas-roleplay-ia.vercel.app` al despliegue actualizado con las claves vigentes. |
 | **v1.3.7** | **Restauración y Modernización del Acceso Corporativo (`RFC-0050`)** | 2026-12-11 | Nueva pantalla oficial `/login` con `atenea_logo_casco_v2` y `Logo_WIN`, autenticación Supabase Auth, recuperación de contraseña, flujo `/primer-ingreso` contra `public.users`, eliminación definitiva de `RoleSwitcher` y redirección automática por rol. |
+| **v1.3.8** | **Usuarios Corporativos y Trazabilidad en Supabase (`RFC-0051`)** | 2026-12-11 | Verificación de 40 cuentas `capa01`–`capa40` en Supabase Auth y `public.users`, soporte `DNI`/`PTP`/`CE` y selección de academia en primer ingreso, tabla `user_academy_history` + trigger auditor, aislamiento estricto en `/api/sessions` y panel `/admin/usuarios`. |
 
 ---
 
@@ -601,5 +602,19 @@
   - Verificación de tipos TypeScript en los módulos de autenticación y shell.
   - Despliegue y verificación en Vercel (`atenas-roleplay-ia.vercel.app`).
 - **Resultado final:** Acceso corporativo único operativo con `Rol = obtenido desde Supabase` y redirección automática para `Asesor`, `Supervisor` y `Administrador`.
+
+---
+
+## SECCIÓN 22: RFC-0051 — USUARIOS CORPORATIVOS Y TRAZABILIDAD SUPABASE
+
+- **Fecha:** 2026-12-11
+- **Estado:** Completado y validado en producción
+- **Objetivo:** Garantizar las 40 cuentas de asesores (`capa01@formacionwin.pe` a `capa40@formacionwin.pe`) en Supabase Auth, completar el registro de primer ingreso (`DNI`, `PTP` o `CE` + selección de academia), auditar cambios de academia y reforzar la trazabilidad y seguridad RLS.
+- **Hallazgos y acciones:**
+  - Auditoría de `auth.users` y `public.users`: 40 de 40 cuentas `capa01`–`capa40` ya existían sin duplicados (0 cuentas nuevas creadas, 40 cuentas habilitadas con rol `Asesor` y estado `Activo`).
+  - Migración `20261211_rfc0051_users_ptp_and_academy_history.sql`: soporte `PTP` en `users_tipo_documento_check`, creación de `public.user_academy_history` con RLS y trigger `trg_log_user_academy_change`.
+  - Seguridad API: `/api/sessions` exige sesión autenticada y aplica aislamiento por `Asesor` (solo sus sesiones y academias), `Supervisor` (solo su `equipo`) y `Administrador` (acceso total).
+  - Gestión administrativa: `/admin/usuarios` + `/api/admin/users` permiten consultar usuarios, corregir academias y revisar el historial de modificaciones.
+- **Resultado final:** Trazabilidad, seguridad RLS y gestión de academias operativas en Supabase, GitHub y Vercel.
 
 
