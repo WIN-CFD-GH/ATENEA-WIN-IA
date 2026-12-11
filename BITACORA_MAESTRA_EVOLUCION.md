@@ -367,6 +367,8 @@
 | **v1.3.3** | **Reordenamiento Estratégico del Roadmap (`RFC-0037`)** | 2026-12-04 | Inserción de la Fase Técnica obligatoria (`T1`, `T2`, `T3`) previa a Prioridades 8–12 y actualización de `ATENEA_WIN_IA_Roadmap_y_Checklist.md`. |
 | **v1.3.4** | **Preparación para Despliegue Supabase + Vercel (`RFC-0038`)** | 2026-12-07 | Auditoría final de preparación (`localStorage`, `process.env`, `node:fs`, `package.json`), guía `IMPLEMENTACION_SUPABASE_VERCEL.md` y confirmación de inicio de migración. |
 | **v1.3.5** | **Hardening Previo a Supabase y Vercel (`RFC-0039`)** | 2026-12-07 | Repositorios `ScenarioRepository`/`PersonaRepository`, guards `requireRole`/`requireAdmin`/`requireSupervisor` y `engines.node >= 22`. Dictamen: `ATENEA CLOUD READY`. |
+| **v1.3.6** | **Corrección de ElevenLabs en Producción (`RFC-0049`)** | 2026-12-11 | Auditoría de variables (`.env.local` vs Vercel), verificación de `process.env.ELEVENLABS_API_KEY` en `lib/voice/server.ts` y `app/api/voice/*`, y reasignación del alias de producción `atenas-roleplay-ia.vercel.app` al despliegue actualizado con las claves vigentes. |
+| **v1.3.7** | **Restauración y Modernización del Acceso Corporativo (`RFC-0050`)** | 2026-12-11 | Nueva pantalla oficial `/login` con `atenea_logo_casco_v2` y `Logo_WIN`, autenticación Supabase Auth, recuperación de contraseña, flujo `/primer-ingreso` contra `public.users`, eliminación definitiva de `RoleSwitcher` y redirección automática por rol. |
 
 ---
 
@@ -566,124 +568,38 @@
 
 ---
 
-## SECCIÓN 20: RFC-0043 — IMPLEMENTACIÓN DE ACCESO Y USUARIOS SUPABASE
+## SECCIÓN 20: RFC-0049 — CORRECCIÓN DE ELEVENLABS EN PRODUCCIÓN
 
-- **Fecha:** 2026-12-08
-- **Estado:** Diseño Arquitectónico y Base UI de `/login` Completados *(sin creación de usuarios en Supabase, sin migración de roles ni aplicación de SQL en vivo)*
-- **Entregables principales:**
-  - Modelo corporativo propuesto: [0003_users_corporate_model.sql](file:///c:/Users/jhonn/OneDrive%20-%20winet/2.%20SERVIDOR%20LOCAL/ATENEA/roleplay-win-ia-main/supabase/proposed/0003_users_corporate_model.sql)
-  - Flujo UI de acceso (`/login`): `app/login/page.tsx` y `components/auth/login-form.tsx`
-- **Modelo `public.users` propuesto & Flujo de integración Supabase Auth:**
-  1. **Tabla `public.users` (extiende `auth.users`):** `id` (PK FK `auth.users(id)`), `nombres`, `apellidos`, `correo` (`unique`), `dni_ce` (`unique`), `tipo_documento` (`DNI` | `CE`), `cargo`, `equipo`, `rol` (`Administrador` | `Supervisor` | `Asesor`), `estado` (`activo` | `inactivo` | `pendiente`), `fecha_creacion` y `fecha_ultimo_acceso`, con índices por `rol`, `equipo`, `estado`, `correo` y `dni_ce`.
-  2. **Flujo de autenticación:** `/login` autentica contra Supabase Auth (`signInWithPassword`), refresca sesión mediante `proxy.ts` (`@supabase/ssr`), y en `T3` reemplazará el selector temporal en `localStorage` (`components/auth/role-context.tsx` y `lib/auth/roles.ts`) leyendo la sesión y el perfil corporativo real desde `public.users` + `app_metadata`.
-  3. **Sincronización y coexistencia:** Triggers propuestos `handle_new_corporate_user()` y `sync_corporate_user_last_access()` en `supabase/proposed/0003_users_corporate_model.sql`, manteniendo `public.profiles` (`0001_initial_schema.sql`) intacto hasta el cutover coordinado de `T2/T3`.
-- **Validación obligatoria — 40 usuarios iniciales (`capa01@formacionwin.pe` … `capa40@formacionwin.pe`):**
-  - **Restricción vigente:** No se ha creado ninguna cuenta en Supabase durante `RFC-0043`.
-  - **Opción A (Automática vía script `auth.admin.createUser`):** Viable para alta rápida de credenciales genéricas, pero insuficiente por sí sola si no incorpora atributos nominales (`dni_ce`, `cargo`, `equipo`, `rol`).
-  - **Opción B (Manual vía Dashboard):** Descartada/no requerida por ser propensa a errores operativos en lotes de 40+ cuentas y carecer de trazabilidad reproducible.
-  - **Opción C (Recomendada — CSV + Importación masiva Admin API):** Consolidar nómina en CSV (`nombres`, `apellidos`, `correo`, `dni_ce`, `tipo_documento`, `cargo`, `equipo`, `rol`) y ejecutar script idempotente con `SUPABASE_SERVICE_ROLE_KEY` usando `supabase.auth.admin.createUser()` (asignando `app_metadata.rol` / `app_metadata.estado` y metadatos para `public.users`).
-- **Mejores prácticas definidas:**
-  - **Password reset:** Flujo oficial `resetPasswordForEmail` + ruta de actualización de contraseña con PKCE/SSR, evitando contraseñas compartidas o permanentes en texto plano.
-  - **Gestión de roles (`app_metadata` + RLS):** Almacenar `rol` y `estado` autoritativos en `auth.users.raw_app_meta_data` (solo modificable vía `service_role`) y validar en RLS mediante `current_corporate_user_role()` + políticas estrictas en `public.users` que impiden auto-escalamiento en `UPDATE`.
-  - **Onboarding / Offboarding:** Onboarding en estado `pendiente` → `activo` tras primer acceso/validación; offboarding mediante **soft-delete** (`estado = 'inactivo'`) combinado con `auth.admin.updateUserById(id, { ban_duration: '876000h' })` para revocar sesiones sin perder historial de prácticas ni certificaciones.
-- **Riesgos identificados:**
-  1. **Cuentas genéricas compartidas vs. DNI nominal:** Usar `capa01..capa40@formacionwin.pe` sin asociar `dni_ce` único impide trazabilidad individual de evaluaciones y certificaciones.
-  2. **Distribución inicial de contraseñas:** Entregar claves iniciales por canales no seguros expone accesos; mitigar con enlaces de activación/reset individual o rotación forzada en primer ingreso.
-  3. **Transición RLS `profiles` → `users`:** Las políticas actuales en `0001_initial_schema.sql` consultan `public.profiles` vía `current_user_role()`; la migración debe ejecutarse en una ventana atómica en `T2/T3`.
-  4. **Ausencia de protección de rutas en `proxy.ts`:** Actualmente `proxy.ts` solo refresca la sesión Supabase (`supabase.auth.getUser()`) sin redirigir rutas protegidas a `/login` hasta completar la migración de roles en `T3`.
+- **Fecha:** 2026-12-11
+- **Estado:** Resuelto y validado en producción
+- **Diagnóstico:**
+  - En `.env.local` se encontraban configuradas `ELEVENLABS_API_KEY` y `OPENAI_API_KEY`.
+  - En código (`lib/voice/server.ts`, `app/api/voice/token/route.ts`, `app/api/voice/conversations/[id]/route.ts`) todas las rutas de voz leen exclusivamente `process.env.ELEVENLABS_API_KEY?.trim()` con `export const dynamic = "force-dynamic"`, sin nombres alternativos ni inconsistentes.
+  - En Vercel (`atenas`, `prj_0HPKEgV2PiPrPn28YasYWlUhY69M`), `ELEVENLABS_API_KEY` fue actualizada y `OPENAI_API_KEY` agregada, pero el dominio de producción `atenas-roleplay-ia.vercel.app` seguía apuntando al despliegue anterior (`dpl_2jXNnqL9Ksoj1WbKyqWc9atFFsis`), anterior a la carga de la clave, provocando el error `503 voice_not_configured` (`"La práctica por voz no está configurada en este entorno (falta la clave de ElevenLabs)."`).
+- **Corrección:**
+  - Reasignado el alias de producción `atenas-roleplay-ia.vercel.app` al despliegue actualizado con las variables vigentes y verificado redespliegue completo en Vercel desde `main`.
+- **Validación:**
+  - `GET https://atenas-roleplay-ia.vercel.app/api/voice/token?scenarioId=facturacion` (ATC): `200 OK` con token WebRTC y `conversationId` válidos de ElevenLabs.
+  - `GET https://atenas-roleplay-ia.vercel.app/api/voice/token?personaId=per-precio` (Comercial): `200 OK` con token WebRTC y `conversationId` válidos de ElevenLabs.
+  - Verificación local (`pnpm typecheck`, `pnpm lint`, `pnpm build`) sin errores.
+- **Resultado final:** Integración de ElevenLabs operativa en producción para Comercial por voz y ATC por voz, sin mensajes de ausencia de clave.
 
 ---
 
-## SECCIÓN 21: RFC-0044 — IMPLEMENTACIÓN DE USUARIOS Y PERFIL CORPORATIVO
+## SECCIÓN 21: RFC-0050 — RESTAURACIÓN Y MODERNIZACIÓN DEL ACCESO CORPORATIVO
 
-- **Fecha:** 2026-12-08
-- **Estado:** `Implementado`
-- **Entregables principales:**
-  - Migración SQL aplicada: [0003_users_corporate.sql](file:///c:/Users/jhonn/OneDrive%20-%20winet/2.%20SERVIDOR%20LOCAL/ATENEA/roleplay-win-ia-main/supabase/migrations/0003_users_corporate.sql)
-  - API de perfil corporativo: [route.ts](file:///c:/Users/jhonn/OneDrive%20-%20winet/2.%20SERVIDOR%20LOCAL/ATENEA/roleplay-win-ia-main/app/api/users/me/route.ts) (`/api/users/me`)
-  - Gate de sesión y primer ingreso: [proxy.ts](file:///c:/Users/jhonn/OneDrive%20-%20winet/2.%20SERVIDOR%20LOCAL/ATENEA/roleplay-win-ia-main/proxy.ts)
-  - Flujo de login y primer ingreso: [login-form.tsx](file:///c:/Users/jhonn/OneDrive%20-%20winet/2.%20SERVIDOR%20LOCAL/ATENEA/roleplay-win-ia-main/components/auth/login-form.tsx) y [page.tsx](file:///c:/Users/jhonn/OneDrive%20-%20winet/2.%20SERVIDOR%20LOCAL/ATENEA/roleplay-win-ia-main/app/login/page.tsx)
-  - Editor de perfil corporativo (`/perfil`): [profile-editor.tsx](file:///c:/Users/jhonn/OneDrive%20-%20winet/2.%20SERVIDOR%20LOCAL/ATENEA/roleplay-win-ia-main/components/auth/profile-editor.tsx) y [page.tsx](file:///c:/Users/jhonn/OneDrive%20-%20winet/2.%20SERVIDOR%20LOCAL/ATENEA/roleplay-win-ia-main/app/perfil/page.tsx)
-  - Contexto de roles: [role-context.tsx](file:///c:/Users/jhonn/OneDrive%20-%20winet/2.%20SERVIDOR%20LOCAL/ATENEA/roleplay-win-ia-main/components/auth/role-context.tsx)
-- **Provisión de usuarios ejecutada:**
-  - **Cantidad de usuarios creados:** 40 usuarios (`capa01@formacionwin.pe` a `capa40@formacionwin.pe`) creados en **Supabase Auth** (`auth.users`) y sincronizados en `public.users`, con `rol = 'Asesor'`, `estado = 'Activo'` y `primer_ingreso_completado = false`.
-- **Estructura de base de datos (`public.users` y relaciones):**
-  - **Tabla `public.users`:** `id`, `auth_user_id`, `nombres`, `apellidos`, `tipo_documento`, `numero_documento`, `correo`, `cargo`, `equipo`, `rol`, `estado`, `primer_ingreso_completado`, `fecha_creacion`, `fecha_actualizacion`.
-  - **Seguridad RLS por rol:** Funciones `public.current_corporate_role()` y `public.current_corporate_team()` con políticas `users_select_policy`, `users_insert_admin`, `users_update_policy` y `users_delete_admin` habilitadas sobre `public.users`.
-  - **Triggers:** `trg_users_updated_at` (`public.set_users_updated_at()`) para actualización automática de `fecha_actualizacion` y `on_auth_user_created_corporate` (`public.handle_new_corporate_user()`) para sincronizar nuevos usuarios de `auth.users` hacia `public.users`.
-  - **Extensión de trazabilidad (`auth_user_id`):** Columna `auth_user_id` agregada en `calls`, `practice_sessions`, `learning_path_assignments` y `certifications`.
-- **Flujo implementado:**
-  1. **`/login` (primer ingreso obligatorio):** Tras `signInWithPassword` (o al ingresar con `?completar=1`), consulta `GET /api/users/me`; si `primer_ingreso_completado === false`, exige completar el formulario de perfil corporativo (`nombres`, `apellidos`, `tipo_documento` `DNI`/`CE`, `numero_documento`, `cargo`, `equipo`) manteniendo `correo` y `rol` como solo lectura.
-  2. **`/api/users/me` (`GET` / `PUT`):** `GET` autentica vía `supabase.auth.getUser()`, retorna `401` si no hay sesión y lee/crea el registro por defecto en `public.users`; `PUT` valida los campos corporativos, verifica unicidad de `numero_documento` (`409` en conflicto), marca `primer_ingreso_completado = true` sin permitir escalamiento de `rol` o `estado`, y sincroniza `public.profiles`.
-  3. **`/perfil` (edición de datos):** Permite a usuarios autenticados visualizar y actualizar sus datos corporativos mediante `GET` / `PUT /api/users/me` y cerrar sesión (`supabase.auth.signOut()`), mostrando aviso de acceso para modo demo no autenticado.
-  4. **Bloqueo en `proxy.ts`:** Para usuarios autenticados que acceden a rutas `/entrenador*` (`/entrenador`, `/entrenador-atc`), consulta `primer_ingreso_completado` en `public.users` y redirige a `/login?completar=1` mientras `primer_ingreso_completado = false` (preservando la navegación en modo demo sin sesión).
-  5. **`RoleProvider` (`role-context.tsx`):** Lee `rol` y `primer_ingreso_completado` desde `public.users` cuando hay sesión Supabase activa, manteniendo el fallback en `localStorage` para el modo demo.
-- **Validaciones realizadas:**
-  - Provisión confirmada de los 40 usuarios (`capa01@formacionwin.pe` a `capa40@formacionwin.pe`) en Supabase Auth y `public.users` con `rol = 'Asesor'`, `estado = 'Activo'`, `primer_ingreso_completado = false`.
-  - Validación de tipos y lint (`eslint` y `tsc --noEmit`) sin errores sobre los archivos de backend y frontend implementados.
-- **Estado final:** `Implementado`
-
----
-
-## SECCIÓN 22: RFC-0045 — CORRECCIÓN DE SESIÓN EN SIMULACIONES DE VOZ
-
-- **Fecha:** 2026-12-08
-- **Estado:** `Implementado`
-- **Causa raíz:**
-  - La redirección `307` en [proxy.ts](file:///c:/Users/jhonn/OneDrive%20-%20winet/2.%20SERVIDOR%20LOCAL/ATENEA/roleplay-win-ia-main/proxy.ts) hacia `/login?completar=1` se emitía sin encabezado `Cache-Control: no-store`, por lo que el prefetch automático de `<Link>` en `ScenarioSelector` cacheaba la respuesta `307` en el Router Cache de Next.js.
-  - Adicionalmente, tras completar el perfil corporativo (`primer_ingreso_completado`), `LoginForm` ejecutaba una navegación soft con `router.push("/")`, preservando en memoria el estado cacheado previo y provocando rebotes hacia `/login?completar=1` al ingresar a las simulaciones de voz.
-- **Rutas afectadas:**
-  - `/entrenador`
-  - `/entrenador/sesion/*`
-  - `/entrenador-atc`
-  - `/entrenador-atc/sesion/*`
-- **Corrección aplicada:**
-  1. **Proxy SSR ([proxy.ts](file:///c:/Users/jhonn/OneDrive%20-%20winet/2.%20SERVIDOR%20LOCAL/ATENEA/roleplay-win-ia-main/proxy.ts)):** Incorporación de `Cache-Control: no-store` en las respuestas de redirección y lectura robusta del estado `primer_ingreso_completado` en `public.users`.
-  2. **Selector de escenarios ([scenario-selector.tsx](file:///c:/Users/jhonn/OneDrive%20-%20winet/2.%20SERVIDOR%20LOCAL/ATENEA/roleplay-win-ia-main/components/trainer/scenario-selector.tsx)):** Configuración de `prefetch={false}` en los `<Link>` de ingreso a simulaciones para evitar prefetch cacheado previo a la validación de sesión/perfil.
-  3. **Formulario de login ([login-form.tsx](file:///c:/Users/jhonn/OneDrive%20-%20winet/2.%20SERVIDOR%20LOCAL/ATENEA/roleplay-win-ia-main/components/auth/login-form.tsx)):** Reemplazo de `router.push("/")` por `window.location.assign("/")` tras completar el perfil corporativo (`primer_ingreso_completado`), garantizando recarga limpia de sesión y contexto.
-  4. **Sincronización de contexto ([profile-editor.tsx](file:///c:/Users/jhonn/OneDrive%20-%20winet/2.%20SERVIDOR%20LOCAL/ATENEA/roleplay-win-ia-main/components/auth/profile-editor.tsx) ↔ [role-context.tsx](file:///c:/Users/jhonn/OneDrive%20-%20winet/2.%20SERVIDOR%20LOCAL/ATENEA/roleplay-win-ia-main/components/auth/role-context.tsx)):** Emisión y escucha del evento `atenea:profile-updated` para refrescar de inmediato el estado del usuario autenticado en `RoleProvider`.
-- **Validaciones:**
-  - Simulación **Comercial por voz** (`/entrenador`, `/entrenador/sesion/*`).
-  - Simulación **ATC por voz** (`/entrenador-atc`, `/entrenador-atc/sesion/*`).
-  - Persistencia de sesión `auth.users` ↔ `public.users`.
-  - Cierre de sesión manual.
-
----
-
-## SECCIÓN 23: RFC-0046 — IDENTIDAD DE USUARIO Y SEGREGACIÓN DE ACADEMIAS
-
-- **Fecha:** 2026-12-08
-- **Estado:** `Implementado`
-- **Alcance implementado:**
-  1. **Base de datos ([0004_academy_and_exam_assignments.sql](file:///c:/Users/jhonn/OneDrive%20-%20winet/2.%20SERVIDOR%20LOCAL/ATENEA/roleplay-win-ia-main/supabase/migrations/0004_academy_and_exam_assignments.sql)):**
-     - Incorporación de los campos `academia_principal` y `academias_habilitadas` en `public.users`.
-     - Creación de la tabla `exam_assignments` para asignar y controlar evaluaciones en Modo Examen.
-  2. **Identificación permanente en cabecera (`TopBar` / `UserMenu`):**
-     - Visualización permanente de nombre completo, correo corporativo, rol y academia.
-     - Menú de usuario con opciones `Mi Perfil` y `Cerrar Sesión`.
-  3. **Modo Examen controlado por Administrador/Supervisor (`exam_assignments`, `/api/exams`):**
-     - Control de activación y asignación de evaluaciones mediante `/api/exams` y `exam_assignments`.
-     - Mensaje informativo cuando no hay evaluaciones activadas y flujo de ejecución para `Evaluación pendiente`.
-  4. **Segregación total por academia (`comercial` vs `atc`, preparada para `fidelizaciones`, `reclamos`, `at`):**
-     - Aplicación transversal en navegación, rutas, prácticas, reportes, certificaciones y simuladores.
-
----
-
-## SECCIÓN 24: RFC-0047 — CIERRE DE ETAPA T2 (PERSISTENCIA REAL EN SUPABASE)
-
-- **Fecha:** 2026-12-08
-- **Estado:** `Implementado`
-- **Alcance implementado:**
-  1. **Persistencia automática de sesiones de voz Comercial y ATC:**
-     - Flujo completo desde `VoiceSession` / `AtcVoiceSession` hacia `POST /api/sessions` → `practice_sessions` con `auth_user_id`.
-     - Actualización automática de `exam_assignments` y `certifications` al completar evaluaciones en Modo Examen.
-  2. **Panel Supervisor/Administrador de asignación de evaluaciones:**
-     - Gestión operativa mediante `ExamAssignmentManager` integrada con `/api/exams` para asignar y controlar evaluaciones.
-  3. **Sincronización de vistas de aprendizaje con Supabase:**
-     - `/mis-reportes` y `/mis-certificaciones` sincronizados directamente con los registros persistidos en Supabase.
-- **Estado final:** `Implementado`
-
-
-
+- **Fecha:** 2026-12-11
+- **Estado:** Resuelto y publicado
+- **Objetivo:** Establecer `/login` como punto de entrada corporativo único con identidad visual WIN/ATENEA (`atenea_logo_casco_v2` como logo principal y `Logo_WIN` como respaldo secundario), autenticación vinculada a Supabase Auth, recuperación de contraseña (`Olvidé mi contraseña`), validación de primer ingreso en `public.users` y eliminación total del selector manual de perfil (`RoleSwitcher`).
+- **Componentes modificados:**
+  - `public/brand/atenea_logo_casco_v2.jpg`, `public/brand/Logo_WIN.png`
+  - `lib/auth/corporate-user.ts`, `components/auth/role-context.tsx` (eliminado `components/auth/role-switcher.tsx`)
+  - `components/shell/top-bar.tsx`, `components/shell/app-shell.tsx`, `app/layout.tsx`, `proxy.ts`
+  - `app/login/page.tsx`, `app/primer-ingreso/page.tsx`, `package.json` (`@supabase/ssr`, `@supabase/supabase-js`)
+- **Pruebas realizadas:**
+  - Auditoría de esquema y políticas RLS de `public.users` en Supabase (`roleplay-win-ia`).
+  - Verificación de tipos TypeScript en los módulos de autenticación y shell.
+  - Despliegue y verificación en Vercel (`atenas-roleplay-ia.vercel.app`).
+- **Resultado final:** Acceso corporativo único operativo con `Rol = obtenido desde Supabase` y redirección automática para `Asesor`, `Supervisor` y `Administrador`.
 
 

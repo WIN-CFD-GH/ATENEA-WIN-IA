@@ -1,11 +1,12 @@
 "use client";
 
-import { ArrowLeft, Eye, EyeOff, Lock, Mail, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, KeyRound, Lock, Mail, ShieldCheck } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
+import { ACADEMY_LABELS, normalizeAcademy } from "@/lib/auth/academies";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { supabaseConfigured } from "@/lib/supabase/env";
 import { cn } from "@/lib/utils";
@@ -21,6 +22,7 @@ type FirstLoginProfile = {
   correo: string;
   cargo: string;
   equipo: string;
+  academia: string;
   rol: CorporateRole;
 };
 
@@ -32,6 +34,7 @@ const INITIAL_PROFILE: FirstLoginProfile = {
   correo: "",
   cargo: "",
   equipo: "",
+  academia: "Comercial",
   rol: "Asesor",
 };
 
@@ -54,6 +57,8 @@ type ApiUserRecord = {
   cargo?: string | null;
   equipo?: string | null;
   rol?: string | null;
+  estado?: string | null;
+  academia_principal?: string | null;
   primer_ingreso_completado?: boolean | null;
 };
 
@@ -63,6 +68,7 @@ function toFirstLoginProfile(user: ApiUserRecord): FirstLoginProfile {
       ? user.rol
       : "Asesor";
   const tipoDocumento: DocumentType = user.tipo_documento === "CE" ? "CE" : "DNI";
+  const academia = ACADEMY_LABELS[normalizeAcademy(user.academia_principal)];
 
   return {
     nombres: user.nombres ?? "",
@@ -72,6 +78,7 @@ function toFirstLoginProfile(user: ApiUserRecord): FirstLoginProfile {
     correo: user.correo ?? "",
     cargo: user.cargo ?? "",
     equipo: user.equipo ?? "",
+    academia,
     rol,
   };
 }
@@ -98,11 +105,13 @@ function mapSupabaseAuthError(message: string): string {
  * secundaria para captura de perfil en primer ingreso (Fase 2).
  */
 export function LoginForm() {
-  const [mode, setMode] = useState<"login" | "first-login">("login");
+  const [mode, setMode] = useState<"login" | "first-login" | "forgot" | "reset">("login");
 
   // Estado de inicio de sesión
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -122,14 +131,33 @@ export function LoginForm() {
     let active = true;
     const params = new URLSearchParams(window.location.search);
     const completar = params.get("completar") === "1";
+    const resetMode = params.get("mode") === "reset";
+    const inactivo = params.get("inactivo") === "1";
+
+    if (inactivo) {
+      setAuthError("Tu usuario corporativo se encuentra inactivo. Contacta al administrador.");
+    }
+    if (resetMode) {
+      setMode("reset");
+    }
+
+    const supabase = createSupabaseBrowserClient();
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") {
+        setMode("reset");
+        setAuthError(null);
+        setAuthSuccess("Ingresa tu nueva contraseña corporativa para completar la recuperación.");
+      }
+    });
 
     async function checkExistingSession() {
       try {
-        const supabase = createSupabaseBrowserClient();
         const {
           data: { user },
         } = await supabase.auth.getUser();
-        if (!active || !user) return;
+        if (!active || !user || resetMode) return;
 
         const response = await fetch("/api/users/me", { cache: "no-store" });
         if (!active || !response.ok) return;
@@ -149,6 +177,7 @@ export function LoginForm() {
     void checkExistingSession();
     return () => {
       active = false;
+      subscription.unsubscribe();
     };
   }, []);
 
@@ -190,10 +219,23 @@ export function LoginForm() {
       };
 
       if (!meResponse.ok || !meData.user) {
+        await supabase.auth.signOut();
         setAuthError(
           meData.error ??
             "No se pudo verificar tu perfil corporativo. Inténtalo nuevamente.",
         );
+        return;
+      }
+
+      if (meData.user.estado && meData.user.estado !== "Activo") {
+        await supabase.auth.signOut();
+        setAuthError("Tu usuario corporativo no está activo. Contacta al administrador.");
+        return;
+      }
+
+      if (!meData.user.rol || !meData.user.academia_principal) {
+        await supabase.auth.signOut();
+        setAuthError("Tu usuario no tiene un rol o academia asignada en Supabase.");
         return;
       }
 
@@ -210,6 +252,72 @@ export function LoginForm() {
       setAuthError(
         "Ocurrió un problema inesperado al validar tus credenciales. Inténtalo nuevamente.",
       );
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleForgotSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setAuthError(null);
+    setAuthSuccess(null);
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      setAuthError("Ingresa tu correo corporativo para enviarte el enlace de recuperación.");
+      return;
+    }
+    if (!supabaseConfigured()) {
+      setAuthError("El servicio de autenticación aún no está configurado en este entorno.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const { error } = await supabase.auth.resetPasswordForEmail(trimmedEmail, {
+        redirectTo: `${window.location.origin}/login?mode=reset`,
+      });
+      if (error) {
+        setAuthError("No se pudo enviar el correo de recuperación. Verifica tu correo corporativo.");
+        return;
+      }
+      setAuthSuccess(
+        "Si el correo está registrado en ATENEA, recibirás un enlace para restablecer tu contraseña.",
+      );
+    } catch {
+      setAuthError("Error de conexión al solicitar recuperación de contraseña.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleResetSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setAuthError(null);
+    setAuthSuccess(null);
+
+    if (newPassword.length < 8) {
+      setAuthError("La nueva contraseña debe tener al menos 8 caracteres.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setAuthError("Las contraseñas no coinciden.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) {
+        setAuthError("No se pudo actualizar la contraseña. Solicita un nuevo enlace.");
+        return;
+      }
+      setAuthSuccess("Contraseña actualizada correctamente. Redirigiendo a ATENEA...");
+      window.location.assign("/");
+    } catch {
+      setAuthError("Error inesperado al actualizar la contraseña.");
     } finally {
       setIsSubmitting(false);
     }
@@ -296,37 +404,52 @@ export function LoginForm() {
         />
 
         <div className="flex flex-col gap-xl">
-          <div className="inline-flex w-fit items-center rounded-[var(--radius-panel)] bg-white px-md py-xs">
-            <Image
-              src="/brand/win-logo.png"
-              alt="WIN"
-              width={950}
-              height={390}
-              priority
-              className="h-7 w-auto object-contain"
-            />
+          <div className="flex items-center gap-md">
+            <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-white p-xs shadow-lg">
+              <Image
+                src="/brand/atenea_logo_casco_v2.jpg"
+                alt="ATENEA"
+                width={160}
+                height={160}
+                priority
+                className="size-full object-contain"
+              />
+            </div>
+
+            <div className="flex flex-col gap-2xs">
+              <span className="inline-flex w-fit items-center gap-2xs rounded-pill border border-white/15 bg-white/8 px-md py-3xs text-micro font-medium uppercase tracking-eyebrow text-win-orange">
+                <ShieldCheck aria-hidden="true" className="size-3.5" />
+                Acceso corporativo
+              </span>
+              <h1 className="font-display text-hero tracking-display text-white">
+                ATENEA
+              </h1>
+            </div>
           </div>
 
-          <div className="flex flex-col gap-xs">
-            <span className="inline-flex w-fit items-center gap-2xs rounded-pill border border-white/15 bg-white/8 px-md py-3xs text-micro font-medium uppercase tracking-eyebrow text-win-orange">
-              <ShieldCheck aria-hidden="true" className="size-3.5" />
-              Acceso corporativo
-            </span>
-            <h1 className="font-display text-hero tracking-display text-white">
-              ATENEA
-            </h1>
-            <p className="text-body text-ink-on-dark-muted">
-              Plataforma de Entrenamiento y Evaluación WIN
-            </p>
-          </div>
+          <p className="text-body text-ink-on-dark-muted">
+            Plataforma oficial de Entrenamiento y Evaluación WIN con IA. Tu perfil, rol operativo
+            y academia se asignan automáticamente desde Supabase.
+          </p>
         </div>
 
-        <div className="flex flex-col gap-sm border-t border-white/12 pt-lg text-meta text-ink-on-dark-muted">
+        <div className="flex flex-col gap-md border-t border-white/12 pt-lg text-meta text-ink-on-dark-muted">
           <p>
             Simulador de roleplay con IA, seguimiento de supervisores y gestión de
             calidad para equipos comerciales y de atención.
           </p>
-          <p className="text-micro text-white/55">Win Internet © 2026</p>
+          <div className="flex items-center gap-sm">
+            <div className="inline-flex items-center rounded-md bg-white/95 px-xs py-[3px]">
+              <Image
+                src="/brand/Logo_WIN.png"
+                alt="WIN"
+                width={950}
+                height={390}
+                className="h-4 w-auto object-contain"
+              />
+            </div>
+            <p className="text-micro text-white/60">Win Internet © 2026</p>
+          </div>
         </div>
       </aside>
 
@@ -338,16 +461,24 @@ export function LoginForm() {
               <h2 className="font-display text-h2 text-ink">
                 {mode === "login"
                   ? "Iniciar sesión"
-                  : "Primer ingreso — Completar perfil corporativo"}
+                  : mode === "forgot"
+                    ? "Recuperar contraseña"
+                    : mode === "reset"
+                      ? "Restablecer contraseña"
+                      : "Primer ingreso — Completar perfil corporativo"}
               </h2>
               <p className="mt-3xs text-meta text-ink-muted">
                 {mode === "login"
                   ? "Usa tu correo corporativo asignado para ingresar."
-                  : "Completa tus datos corporativos para activar tu acceso en ATENEA."}
+                  : mode === "forgot"
+                    ? "Te enviaremos un enlace de recuperación mediante Supabase Auth."
+                    : mode === "reset"
+                      ? "Define tu nueva contraseña corporativa (mínimo 8 caracteres)."
+                      : "Completa tus datos corporativos para activar tu acceso en ATENEA."}
               </p>
             </div>
 
-            {mode === "first-login" ? (
+            {mode !== "login" ? (
               <button
                 type="button"
                 onClick={() => {
@@ -382,7 +513,7 @@ export function LoginForm() {
                     autoComplete="email"
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
-                    placeholder="correo@formacionwin.pe"
+                    placeholder="capa01@formacionwin.pe"
                     required
                     className={cn(INPUT_CLASS, "pl-[38px]")}
                   />
@@ -390,9 +521,22 @@ export function LoginForm() {
               </div>
 
               <div className="flex flex-col gap-2xs">
-                <label htmlFor="login-password" className={LABEL_CLASS}>
-                  Contraseña
-                </label>
+                <div className="flex items-center justify-between">
+                  <label htmlFor="login-password" className={LABEL_CLASS}>
+                    Contraseña
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode("forgot");
+                      setAuthError(null);
+                      setAuthSuccess(null);
+                    }}
+                    className="cursor-pointer text-meta font-medium text-win-orange-deep hover:underline"
+                  >
+                    Olvidé mi contraseña
+                  </button>
+                </div>
                 <div className="relative">
                   <Lock
                     aria-hidden="true"
@@ -451,6 +595,120 @@ export function LoginForm() {
                 className="mt-xs h-(--control-md) w-full text-cta"
               >
                 {isSubmitting ? "Ingresando..." : "Ingresar"}
+              </Button>
+            </form>
+          ) : mode === "forgot" ? (
+            <form onSubmit={handleForgotSubmit} className="flex flex-col gap-lg" noValidate>
+              <div className="flex flex-col gap-2xs">
+                <label htmlFor="forgot-email" className={LABEL_CLASS}>
+                  Correo corporativo
+                </label>
+                <div className="relative">
+                  <Mail
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-1/2 left-md size-4 -translate-y-1/2 text-ink-faint"
+                  />
+                  <input
+                    id="forgot-email"
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    placeholder="capa01@formacionwin.pe"
+                    required
+                    className={cn(INPUT_CLASS, "pl-[38px]")}
+                  />
+                </div>
+              </div>
+
+              {authError ? (
+                <div
+                  role="alert"
+                  className="rounded-[var(--radius-panel)] border border-tint-failed-ink/25 bg-tint-failed-bg px-lg py-md text-meta text-tint-failed-ink"
+                >
+                  {authError}
+                </div>
+              ) : null}
+
+              {authSuccess ? (
+                <div
+                  role="status"
+                  className="rounded-[var(--radius-panel)] border border-tint-ready-ink/25 bg-tint-ready-bg px-lg py-md text-meta text-tint-ready-ink"
+                >
+                  {authSuccess}
+                </div>
+              ) : null}
+
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={isSubmitting}
+                className="mt-xs h-(--control-md) w-full text-cta"
+              >
+                <KeyRound aria-hidden="true" className="size-4" />
+                {isSubmitting ? "Enviando enlace..." : "Enviar enlace de recuperación"}
+              </Button>
+            </form>
+          ) : mode === "reset" ? (
+            <form onSubmit={handleResetSubmit} className="flex flex-col gap-lg" noValidate>
+              <div className="flex flex-col gap-2xs">
+                <label htmlFor="reset-password" className={LABEL_CLASS}>
+                  Nueva contraseña
+                </label>
+                <input
+                  id="reset-password"
+                  type="password"
+                  value={newPassword}
+                  onChange={(event) => setNewPassword(event.target.value)}
+                  placeholder="Mínimo 8 caracteres"
+                  required
+                  minLength={8}
+                  className={INPUT_CLASS}
+                />
+              </div>
+
+              <div className="flex flex-col gap-2xs">
+                <label htmlFor="reset-confirm-password" className={LABEL_CLASS}>
+                  Confirmar contraseña
+                </label>
+                <input
+                  id="reset-confirm-password"
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
+                  placeholder="Repite tu nueva contraseña"
+                  required
+                  minLength={8}
+                  className={INPUT_CLASS}
+                />
+              </div>
+
+              {authError ? (
+                <div
+                  role="alert"
+                  className="rounded-[var(--radius-panel)] border border-tint-failed-ink/25 bg-tint-failed-bg px-lg py-md text-meta text-tint-failed-ink"
+                >
+                  {authError}
+                </div>
+              ) : null}
+
+              {authSuccess ? (
+                <div
+                  role="status"
+                  className="rounded-[var(--radius-panel)] border border-tint-ready-ink/25 bg-tint-ready-bg px-lg py-md text-meta text-tint-ready-ink"
+                >
+                  {authSuccess}
+                </div>
+              ) : null}
+
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={isSubmitting}
+                className="mt-xs h-(--control-md) w-full text-cta"
+              >
+                {isSubmitting ? "Actualizando..." : "Guardar nueva contraseña"}
               </Button>
             </form>
           ) : (
@@ -586,7 +844,21 @@ export function LoginForm() {
                   />
                 </div>
 
-                <div className="flex flex-col gap-2xs sm:col-span-2">
+                <div className="flex flex-col gap-2xs">
+                  <label htmlFor="profile-academia" className={LABEL_CLASS}>
+                    Academia asignada
+                  </label>
+                  <input
+                    id="profile-academia"
+                    type="text"
+                    value={profile.academia}
+                    readOnly
+                    aria-readonly="true"
+                    className={READONLY_INPUT_CLASS}
+                  />
+                </div>
+
+                <div className="flex flex-col gap-2xs">
                   <label htmlFor="profile-rol" className={LABEL_CLASS}>
                     Rol asignado
                   </label>

@@ -226,33 +226,21 @@ export function RoleProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const role = authRole ?? localRole;
-  const academiaPrincipal = userId !== null
-    ? (authAcademiaPrincipal ?? DEFAULT_ACADEMY)
-    : localDemoAcademy;
+  const role = authRole ?? DEFAULT_ROLE;
+  const academiaPrincipal = authAcademiaPrincipal ?? DEFAULT_ACADEMY;
   const academiasHabilitadas = useMemo<AcademyId[]>(() => {
-    if (userId !== null) {
-      return authAcademiasHabilitadas ?? [academiaPrincipal];
+    if (authAcademiasHabilitadas && authAcademiasHabilitadas.length > 0) {
+      return authAcademiasHabilitadas;
     }
-    return [localDemoAcademy];
-  }, [userId, authAcademiasHabilitadas, academiaPrincipal, localDemoAcademy]);
+    return [academiaPrincipal];
+  }, [authAcademiasHabilitadas, academiaPrincipal]);
 
-  const setRole = useCallback((nextRole: RoleId) => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, nextRole);
-    } catch {
-      // Ignore storage access errors.
-    }
-    window.dispatchEvent(new Event(ROLE_EVENT));
+  const setRole = useCallback((_nextRole: RoleId) => {
+    // Rol controlado exclusivamente por Supabase (RFC-0050).
   }, []);
 
-  const setDemoAcademy = useCallback((academy: AcademyId) => {
-    try {
-      window.localStorage.setItem(ACADEMY_STORAGE_KEY, academy);
-    } catch {
-      // Ignore storage access errors.
-    }
-    window.dispatchEvent(new Event(ACADEMY_EVENT));
+  const setDemoAcademy = useCallback((_academy: AcademyId) => {
+    // Academia controlada exclusivamente por Supabase (RFC-0050).
   }, []);
 
   const can = useCallback(

@@ -70,13 +70,20 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (user && request.nextUrl.pathname.startsWith("/entrenador")) {
+  const { pathname } = request.nextUrl;
+  const isLoginPath = pathname === "/login" || pathname.startsWith("/login/");
+
+  if (!user && !isLoginPath) {
+    return buildNoStoreRedirect(request, response, "/login");
+  }
+
+  if (user && !isLoginPath) {
     const profileClient = supabaseAdminConfigured()
       ? createSupabaseAdminClient()
       : supabase;
     const { data: corporateUser, error } = await profileClient
       .from("users")
-      .select("primer_ingreso_completado, rol, academia_principal, academias_habilitadas")
+      .select("primer_ingreso_completado, rol, estado, academia_principal, academias_habilitadas")
       .eq("auth_user_id", user.id)
       .maybeSingle();
 
@@ -84,7 +91,11 @@ export async function proxy(request: NextRequest) {
       return buildNoStoreRedirect(request, response, "/login", "?completar=1");
     }
 
-    if (!error && corporateUser && corporateUser.rol === "Asesor") {
+    if (!error && corporateUser && corporateUser.estado && corporateUser.estado !== "Activo") {
+      return buildNoStoreRedirect(request, response, "/login", "?inactivo=1");
+    }
+
+    if (!error && corporateUser && corporateUser.rol === "Asesor" && pathname.startsWith("/entrenador")) {
       const pathname = request.nextUrl.pathname;
       const isAtcRoute =
         pathname === "/entrenador-atc" || pathname.startsWith("/entrenador-atc/");

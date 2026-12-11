@@ -32,7 +32,7 @@
   - Arquitectura Supabase.
   - Arquitectura Vercel.
   - Estrategia de migración.
-- **Estado:** `Completado` *(hardening arquitectónico `RFC-0039`, repositorios `ScenarioRepository`/`PersonaRepository`, `requireRole`/`requireAdmin`/`requireSupervisor`, `engines.node >= 22` y arquitectura Supabase + Vercel completados)*
+- **Estado:** `Pendiente` *(hardening arquitectónico `RFC-0039` completado: repositorios `ScenarioRepository`/`PersonaRepository`, `requireRole`/`requireAdmin`/`requireSupervisor` y `engines.node >= 22`; pendiente ejecución de infraestructura)*
 
 #### T2 — Migración de Persistencia
 - **Objetivos:**
@@ -43,7 +43,7 @@
   - Rutas de Aprendizaje.
   - Historial.
   - Resultados.
-- **Estado:** `Completado` *(cierre `RFC-0047`: persistencia real en Supabase para sesiones de voz Comercial/ATC, `exam_assignments`, `certifications`, `/mis-reportes` y `/mis-certificaciones`)*
+- **Estado:** `Pendiente`
 
 #### T3 — Supabase Auth
 - **Objetivos:**
@@ -51,27 +51,7 @@
   - Sesiones.
   - Roles reales.
   - Eliminación de `localStorage` para perfiles.
-- **Estado:** `En Progreso` *(avance `RFC-0044`, `RFC-0045`, `RFC-0046` y `RFC-0047` — **Implementados**; pendiente únicamente el retiro final del fallback `localStorage` para modo demo al aprobar el cutover)*
-  - **RFC-0044 — IMPLEMENTACIÓN DE USUARIOS Y PERFIL CORPORATIVO (`Implementado`):**
-    - **Usuarios creados:** 40 usuarios (`capa01@formacionwin.pe` a `capa40@formacionwin.pe`) en Supabase Auth y `public.users` con `rol = 'Asesor'`, `estado = 'Activo'`, `primer_ingreso_completado = false`.
-    - **Base de datos (`supabase/migrations/0003_users_corporate.sql`):** Tabla `public.users` (`id`, `auth_user_id`, `nombres`, `apellidos`, `tipo_documento`, `numero_documento`, `correo`, `cargo`, `equipo`, `rol`, `estado`, `primer_ingreso_completado`, `fecha_creacion`, `fecha_actualizacion`), RLS por rol (`users_select_policy`, `users_insert_admin`, `users_update_policy`, `users_delete_admin`), triggers (`trg_users_updated_at`, `on_auth_user_created_corporate`) y columna `auth_user_id` agregada en `calls`, `practice_sessions`, `learning_path_assignments` y `certifications`.
-    - **Flujo implementado:** `/login` (primer ingreso obligatorio), `/api/users/me` (`GET`/`PUT`), `/perfil` (edición de datos) y bloqueo en `proxy.ts` para rutas `/entrenador*` mientras `primer_ingreso_completado = false`.
-    - **Validaciones:** Provisión de los 40 usuarios verificada en Supabase Auth y `public.users`, además de validación estática (`eslint` y `tsc --noEmit`). Pendiente únicamente el retiro definitivo del fallback `localStorage` para modo demo al completar el cutover de `T3`.
-  - **RFC-0045 — CORRECCIÓN DE SESIÓN EN SIMULACIONES DE VOZ (`Implementado`):**
-    - **Causa raíz:** Redirección `307` en `proxy.ts` sin `Cache-Control: no-store` cacheada por el prefetch de `<Link>` en `ScenarioSelector` y navegación soft `router.push("/")` en `LoginForm` tras completar el perfil corporativo (`primer_ingreso_completado`).
-    - **Rutas afectadas:** `/entrenador`, `/entrenador/sesion/*`, `/entrenador-atc`, `/entrenador-atc/sesion/*`.
-    - **Corrección aplicada:** `Cache-Control: no-store` y lectura robusta en `proxy.ts`, `prefetch={false}` en `components/trainer/scenario-selector.tsx`, `window.location.assign("/")` en `components/auth/login-form.tsx` y evento `atenea:profile-updated` entre `profile-editor.tsx` y `role-context.tsx`.
-    - **Validaciones:** Comercial por voz, ATC por voz, persistencia de sesión `auth.users` ↔ `public.users` y cierre de sesión manual.
-  - **RFC-0046 — IDENTIDAD DE USUARIO Y SEGREGACIÓN DE ACADEMIAS (`Implementado`):**
-    - **Identificación en cabecera (`TopBar` / `UserMenu`):** Visualización permanente de nombre completo, correo, rol + academia y menú `Mi Perfil` / `Cerrar Sesión`.
-    - **Modo Examen controlado:** Gestión por Administrador/Supervisor vía `exam_assignments` y `/api/exams`, con mensaje cuando no hay evaluaciones activadas y ejecución de `Evaluación pendiente`.
-    - **Segregación por academia:** Aislamiento total entre `comercial` y `atc` (preparada para `fidelizaciones`, `reclamos`, `at`) en navegación, rutas, prácticas, reportes, certificaciones y simuladores.
-    - **Base de datos (`supabase/migrations/0004_academy_and_exam_assignments.sql`):** Campos `academia_principal` y `academias_habilitadas` en `public.users` + tabla `exam_assignments`.
-  - **RFC-0047 — CIERRE DE ETAPA T2 (PERSISTENCIA REAL EN SUPABASE) (`Implementado`):**
-    - **Sesiones de voz Comercial y ATC:** Persistencia automática desde `VoiceSession`/`AtcVoiceSession` hacia `POST /api/sessions` → `practice_sessions` con `auth_user_id`, actualizando automáticamente `exam_assignments` y `certifications` en Modo Examen.
-    - **Gestión de evaluaciones:** Panel Supervisor/Administrador de asignación de evaluaciones (`ExamAssignmentManager` + `/api/exams`).
-    - **Vistas sincronizadas:** Sincronización de `/mis-reportes` y `/mis-certificaciones` con Supabase.
-    - **Pendiente de `T3`:** Únicamente la eliminación final del fallback `localStorage` para modo demo cuando se apruebe el cutover.
+- **Estado:** `Pendiente`
 
 ---
 
@@ -88,22 +68,50 @@
 ## 2. Checklist Oficial de Fase Técnica
 
 ### T1 — Arquitectura Supabase + Vercel
-- [x] Arquitectura Supabase
-- [x] Arquitectura Vercel
-- [x] Modelo de Datos
-- [x] Inventario de Persistencia
-- [x] Plan de Migración
+- [ ] Arquitectura Supabase
+- [ ] Arquitectura Vercel
+- [ ] Modelo de Datos
+- [ ] Inventario de Persistencia
+- [ ] Plan de Migración
 
 ### T2 — Migración de Persistencia
-- [x] Migración de Escenarios
-- [x] Migración de Personas IA
-- [x] Migración de Certificaciones
-- [x] Migración de Rutas de Aprendizaje
-- [x] Migración de Historial
+- [ ] Migración de Escenarios
+- [ ] Migración de Personas IA
+- [ ] Migración de Certificaciones
+- [ ] Migración de Rutas de Aprendizaje
+- [ ] Migración de Historial
 
 ### T3 — Supabase Auth
-- [x] Supabase Auth
-- [x] Roles Reales
-- [x] Login
-- [x] Sesiones
-- [ ] Eliminación de `localStorage` *(fallback demo preservado hasta cutover final)*
+- [ ] Supabase Auth
+- [ ] Roles Reales
+- [ ] Login
+- [ ] Sesiones
+- [ ] Eliminación de `localStorage`
+
+---
+
+## 3. Registro de Incidencias Críticas Resueltas
+
+### RFC-0049 — CORRECCIÓN DE ELEVENLABS EN PRODUCCIÓN
+- **Fecha:** 2026-12-11
+- **Prioridad:** Crítica
+- **Estado:** `Completado`
+- **Diagnóstico:** El dominio de producción `atenas-roleplay-ia.vercel.app` apuntaba a un despliegue previo (`dpl_2jXNnqL9Ksoj1WbKyqWc9atFFsis`) anterior a la actualización de `ELEVENLABS_API_KEY` y `OPENAI_API_KEY` en Vercel, causando `503 voice_not_configured`. El código en `lib/voice/server.ts` y `app/api/voice/token/route.ts` ya utilizaba `process.env.ELEVENLABS_API_KEY` de forma consistente.
+- **Corrección:** Reasignación del alias de producción `atenas-roleplay-ia.vercel.app` al despliegue actualizado y redespliegue limpio desde `main`.
+- **Validación:** Respuesta `200 OK` con token WebRTC y `conversationId` en `/api/voice/token` tanto para **Comercial** (`personaId=per-precio`) como para **ATC** (`scenarioId=facturacion`), además de `pnpm typecheck`, `pnpm lint` y `pnpm build` sin errores.
+- **Resultado final:** Práctica por voz Comercial y ATC operativa en producción sin error de clave faltante.
+
+### RFC-0050 — RESTAURACIÓN Y MODERNIZACIÓN DEL ACCESO CORPORATIVO
+- **Fecha:** 2026-12-11
+- **Prioridad:** Crítica
+- **Estado:** `Completado`
+- **Objetivo:** Construir la pantalla oficial de acceso corporativo en `/login` como punto de entrada único vinculado a Supabase Auth, eliminar el selector manual de perfil y garantizar la identificación automática de rol (`Administrador`, `Supervisor`, `Asesor`), primer ingreso obligatorio y recuperación de contraseña.
+- **Componentes modificados:**
+  - `public/brand/atenea_logo_casco_v2.jpg` y `public/brand/Logo_WIN.png`
+  - `lib/auth/corporate-user.ts` (validación de usuario activo, rol, academia y rutas por perfil)
+  - `components/auth/role-context.tsx` (lectura directa desde `public.users`, eliminación de `RoleSwitcher` / `localStorage` de roles)
+  - `components/shell/top-bar.tsx`, `components/shell/app-shell.tsx`, `app/layout.tsx`, `proxy.ts`
+  - `app/login/page.tsx` (acceso corporativo + flujo `Olvidé mi contraseña` / restablecimiento Supabase Auth)
+  - `app/primer-ingreso/page.tsx` (completar perfil corporativo en `public.users`)
+- **Pruebas realizadas:** Verificación de tipos en módulos de autenticación, validación de políticas RLS y columnas de `public.users` en Supabase, y despliegue/verificación en Vercel.
+- **Resultado final:** Acceso corporativo único operativo en producción con rol automático desde Supabase y sin selector manual.
