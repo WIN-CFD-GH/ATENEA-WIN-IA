@@ -41,7 +41,10 @@ export type ExamAssignmentItem = {
   persona_id: string | null;
   status: ExamAssignmentStatus;
   assigned_by: string | null;
+  scheduled_at: string | null;
   due_at: string | null;
+  hostility_level: number;
+  notes: string | null;
   created_at: string;
   updated_at: string;
 };

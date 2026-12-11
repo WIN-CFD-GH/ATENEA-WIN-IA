@@ -173,7 +173,14 @@ export async function POST(request: Request): Promise<Response> {
   const title = readTrimmedString(record.title);
   const scenarioId = readOptionalString(record.scenario_id);
   const personaId = readOptionalString(record.persona_id);
+  const scheduledAt = readOptionalString(record.scheduled_at);
   const dueAt = readOptionalString(record.due_at);
+  const notes = readOptionalString(record.notes);
+  const rawHostility = Number(record.hostility_level ?? 3);
+  const hostilityLevel =
+    Number.isFinite(rawHostility) && rawHostility >= 1 && rawHostility <= 7
+      ? Math.trunc(rawHostility)
+      : 3;
 
   if (!targetAuthUserId && !targetCorreo) {
     return jsonResponse(
@@ -218,7 +225,10 @@ export async function POST(request: Request): Promise<Response> {
       persona_id: personaId,
       status: "pending",
       assigned_by: user.id,
+      scheduled_at: scheduledAt,
       due_at: dueAt,
+      hostility_level: hostilityLevel,
+      notes,
     })
     .select("*")
     .single();

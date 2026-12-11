@@ -19,11 +19,24 @@ import { ATC_SCENARIOS } from "@/lib/mock/atc-trainer";
 import { PERSONAS } from "@/lib/mock/trainer";
 import { cn } from "@/lib/utils";
 
-type ExamAcademyOption = Extract<AcademyId, "comercial" | "atc">;
+type ExamAcademyOption = AcademyId;
 
 const EXAM_ACADEMIES: readonly { id: ExamAcademyOption; label: string }[] = [
   { id: "comercial", label: "Comercial" },
   { id: "atc", label: "ATC" },
+  { id: "fidelizaciones", label: "Fidelizaciones" },
+  { id: "reclamos", label: "Reclamos" },
+  { id: "at", label: "Atención Tecnológica" },
+];
+
+const HOSTILITY_LEVELS: readonly { level: number; label: string }[] = [
+  { level: 1, label: "1 · Muy amable / Receptivo" },
+  { level: 2, label: "2 · Cordial / Colaborador" },
+  { level: 3, label: "3 · Neutral / Estándar" },
+  { level: 4, label: "4 · Escéptico / Exigente" },
+  { level: 5, label: "5 · Molesto / Impaciente" },
+  { level: 6, label: "6 · Hostil / Confrontacional" },
+  { level: 7, label: "7 · Crítico / Amenaza de baja" },
 ];
 
 const STATUS_META: Record<ExamAssignmentStatus, { label: string; tone: BadgeTone }> = {
@@ -67,6 +80,10 @@ export function ExamAssignmentManager({ className }: { className?: string }) {
   const [title, setTitle] = useState("");
   const [scenarioId, setScenarioId] = useState("");
   const [personaId, setPersonaId] = useState("");
+  const [scheduledAt, setScheduledAt] = useState("");
+  const [dueAt, setDueAt] = useState("");
+  const [hostilityLevel, setHostilityLevel] = useState<number>(3);
+  const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
@@ -243,6 +260,10 @@ export function ExamAssignmentManager({ className }: { className?: string }) {
           title: trimmedTitle,
           scenario_id: academy === "atc" && scenarioId ? scenarioId : null,
           persona_id: academy === "comercial" && personaId ? personaId : null,
+          scheduled_at: scheduledAt ? new Date(scheduledAt).toISOString() : null,
+          due_at: dueAt ? new Date(dueAt).toISOString() : null,
+          hostility_level: hostilityLevel,
+          notes: notes.trim() || null,
         }),
       });
 
@@ -255,6 +276,10 @@ export function ExamAssignmentManager({ className }: { className?: string }) {
       setTitle("");
       setScenarioId("");
       setPersonaId("");
+      setScheduledAt("");
+      setDueAt("");
+      setHostilityLevel(3);
+      setNotes("");
       if (!selectedUser) setManualCorreo("");
       setSubmitSuccess(`Evaluación asignada correctamente a ${data.exam?.correo ?? targetCorreo}.`);
       await loadExams();
@@ -432,6 +457,64 @@ export function ExamAssignmentManager({ className }: { className?: string }) {
             )}
           </div>
 
+          <div className="flex flex-col gap-2xs">
+            <label htmlFor="exam-hostility-select" className="text-meta font-medium text-ink">
+              Nivel de hostilidad de la llamada (1–7)
+            </label>
+            <select
+              id="exam-hostility-select"
+              value={hostilityLevel}
+              onChange={(e) => setHostilityLevel(Number(e.target.value))}
+              className={INPUT_CLASS}
+            >
+              {HOSTILITY_LEVELS.map((h) => (
+                <option key={h.level} value={h.level}>
+                  {h.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-2xs">
+            <label htmlFor="exam-scheduled-at" className="text-meta font-medium text-ink">
+              Fecha y hora programada
+            </label>
+            <input
+              id="exam-scheduled-at"
+              type="datetime-local"
+              value={scheduledAt}
+              onChange={(e) => setScheduledAt(e.target.value)}
+              className={INPUT_CLASS}
+            />
+          </div>
+
+          <div className="flex flex-col gap-2xs">
+            <label htmlFor="exam-due-at" className="text-meta font-medium text-ink">
+              Fecha límite (opcional)
+            </label>
+            <input
+              id="exam-due-at"
+              type="datetime-local"
+              value={dueAt}
+              onChange={(e) => setDueAt(e.target.value)}
+              className={INPUT_CLASS}
+            />
+          </div>
+
+          <div className="flex flex-col gap-2xs">
+            <label htmlFor="exam-notes" className="text-meta font-medium text-ink">
+              Instrucciones (opcional)
+            </label>
+            <input
+              id="exam-notes"
+              type="text"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Ej. Evaluar manejo de objeciones en Modo Examen"
+              className={INPUT_CLASS}
+            />
+          </div>
+
           <div className="flex flex-wrap items-center justify-between gap-md md:col-span-2">
             <p className="text-meta text-ink-muted">
               La evaluación se creará en estado <strong>Pendiente</strong> y será visible para el asesor.
@@ -488,20 +571,21 @@ export function ExamAssignmentManager({ className }: { className?: string }) {
                 <th className={TABLE.th}>Evaluación</th>
                 <th className={TABLE.th}>Academia</th>
                 <th className={TABLE.th}>Escenario / Persona</th>
+                <th className={TABLE.th}>Hostilidad</th>
+                <th className={TABLE.th}>Programación</th>
                 <th className={TABLE.th}>Estado</th>
-                <th className={TABLE.th}>Asignado</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr className={TABLE.row}>
-                  <td colSpan={6} className={cn(TABLE.td, "text-ink-muted")}>
+                  <td colSpan={7} className={cn(TABLE.td, "text-ink-muted")}>
                     Cargando evaluaciones asignadas…
                   </td>
                 </tr>
               ) : exams.length === 0 ? (
                 <tr className={TABLE.row}>
-                  <td colSpan={6} className={cn(TABLE.td, "text-ink-muted")}>
+                  <td colSpan={7} className={cn(TABLE.td, "text-ink-muted")}>
                     No hay evaluaciones asignadas todavía.
                   </td>
                 </tr>
@@ -512,6 +596,7 @@ export function ExamAssignmentManager({ className }: { className?: string }) {
                     label: exam.status,
                     tone: "neutral" as BadgeTone,
                   };
+                  const hostility = exam.hostility_level ?? 3;
                   return (
                     <tr key={exam.id} className={TABLE.row}>
                       <td className={TABLE.td}>
@@ -528,9 +613,20 @@ export function ExamAssignmentManager({ className }: { className?: string }) {
                       </td>
                       <td className={cn(TABLE.td, "text-ink-muted")}>{resolveTargetLabel(exam)}</td>
                       <td className={TABLE.td}>
+                        <Badge tone={hostility >= 5 ? "failed" : hostility >= 4 ? "note" : "info"}>
+                          Nivel {hostility}/7
+                        </Badge>
+                      </td>
+                      <td className={cn(TABLE.td, "text-ink-muted")}>
+                        {exam.scheduled_at
+                          ? formatDate(exam.scheduled_at)
+                          : exam.due_at
+                            ? `Límite: ${formatDate(exam.due_at)}`
+                            : formatDate(exam.created_at)}
+                      </td>
+                      <td className={TABLE.td}>
                         <Badge tone={statusMeta.tone}>{statusMeta.label}</Badge>
                       </td>
-                      <td className={cn(TABLE.td, "text-ink-muted")}>{formatDate(exam.created_at)}</td>
                     </tr>
                   );
                 })

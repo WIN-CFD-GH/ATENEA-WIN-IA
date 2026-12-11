@@ -29,7 +29,10 @@ function maskDocument(doc: unknown): string {
 
 async function requireCorporateAdmin() {
   if (!supabaseConfigured() || !supabaseAdminConfigured()) {
-    return { ok: false as const, response: jsonResponse({ error: "Supabase no configurado." }, 503) };
+    return {
+      ok: false as const,
+      response: jsonResponse({ error: "Supabase no configurado." }, 503),
+    };
   }
 
   const supabase = await createSupabaseServerClient();
@@ -39,7 +42,10 @@ async function requireCorporateAdmin() {
   } = await supabase.auth.getUser();
 
   if (authError || !user) {
-    return { ok: false as const, response: jsonResponse({ error: "No autenticado." }, 401) };
+    return {
+      ok: false as const,
+      response: jsonResponse({ error: "No autenticado." }, 401),
+    };
   }
 
   const admin = createSupabaseAdminClient();
@@ -50,7 +56,10 @@ async function requireCorporateAdmin() {
     .maybeSingle();
 
   if (actorError || !actor) {
-    return { ok: false as const, response: jsonResponse({ error: "Perfil no encontrado." }, 403) };
+    return {
+      ok: false as const,
+      response: jsonResponse({ error: "Perfil no encontrado." }, 403),
+    };
   }
 
   if (actor.rol !== "Administrador" || actor.estado !== "Activo") {
@@ -60,19 +69,52 @@ async function requireCorporateAdmin() {
     };
   }
 
-  return { ok: true as const, admin, actorId: user.id, actorEmail: actor.correo || user.email || "" };
+  return {
+    ok: true as const,
+    admin,
+    actorId: user.id,
+    actorEmail: actor.correo || user.email || "",
+  };
 }
 
-export async function GET(): Promise<Response> {
+export async function GET(request: Request): Promise<Response> {
   const auth = await requireCorporateAdmin();
   if (!auth.ok) return auth.response;
+
+  const url = new URL(request.url);
+  const detailAuthUserId = url.searchParams.get("authUserId")?.trim() || null;
+
+  if (detailAuthUserId) {
+    const [{ data: sessions, error: sessError }, { data: exams, error: examError }] =
+      await Promise.all([
+        auth.admin
+          .from("practice_sessions")
+          .select(
+            "id, academy, mode, advisor_id, persona_id, scenario_id, date_label, duration_sec, outcome, overall_score, created_at",
+          )
+          .eq("auth_user_id", detailAuthUserId)
+          .order("created_at", { ascending: false })
+          .limit(50),
+        auth.admin
+          .from("exam_assignments")
+          .select("*")
+          .eq("auth_user_id", detailAuthUserId)
+          .order("created_at", { ascending: false })
+          .limit(50),
+      ]);
+
+    if (sessError) return jsonResponse({ error: sessError.message }, 500);
+    if (examError) return jsonResponse({ error: examError.message }, 500);
+
+    return jsonResponse({ sessions: sessions ?? [], exams: exams ?? [] }, 200);
+  }
 
   const [{ data: users, error: usersError }, { data: history, error: historyError }] =
     await Promise.all([
       auth.admin
         .from("users")
         .select(
-          "id, auth_user_id, nombres, apellidos, tipo_documento, numero_documento, correo, cargo, equipo, rol, estado, primer_ingreso_completado, academia_principal, academias_habilitadas, fecha_creacion, fecha_actualizacion",
+          "id, auth_user_id, nombres, apellidos, tipo_documento, numero_documento, correo, cargo, equipo, rol, estado, primer_ingreso_completado, academia_principal, academias_habilitadas, supervisor_auth_user_id, fecha_creacion, fecha_actualizacion",
         )
         .order("correo", { ascending: true }),
       auth.admin
@@ -87,18 +129,54 @@ export async function GET(): Promise<Response> {
   if (usersError) return jsonResponse({ error: usersError.message }, 500);
   if (historyError) return jsonResponse({ error: historyError.message }, 500);
 
-  const safeUsers = (users ?? []).map((u) => ({
-    ...u,
-    numero_documento_masked: maskDocument(u.numero_documento),
-    numero_documento: undefined,
-    academia_principal: normalizeAcademy(u.academia_principal),
-    academias_habilitadas: normalizeAcademiesList(
-      u.academias_habilitadas,
-      normalizeAcademy(u.academia_principal),
-    ),
-  }));
+  const allRows = users ?? [];
+  const byAuthId = new Map<string, (typeof allRows)[number]>();
+  const supervisorByTeam = new Map<string, (typeof allRows)[number]>();
 
-  return jsonResponse({ users: safeUsers, history: history ?? [] }, 200);
+  for (const row of allRows) {
+    if (row.auth_user_id) byAuthId.set(row.auth_user_id, row);
+    if (row.rol === "Supervisor" && typeof row.equipo === "string" && row.equipo.trim() !== "") {
+      supervisorByTeam.set(row.equipo.trim().toLowerCase(), row);
+    }
+  }
+
+  const safeUsers = allRows.map((u) => {
+    const explicitSup = u.supervisor_auth_user_id
+      ? byAuthId.get(u.supervisor_auth_user_id)
+      : undefined;
+    const teamSup =
+      !explicitSup && u.rol === "Asesor" && typeof u.equipo === "string" && u.equipo.trim() !== ""
+        ? supervisorByTeam.get(u.equipo.trim().toLowerCase())
+        : undefined;
+    const sup = explicitSup ?? teamSup;
+
+    return {
+      ...u,
+      numero_documento_masked: maskDocument(u.numero_documento),
+      numero_documento: undefined,
+      academia_principal: normalizeAcademy(u.academia_principal),
+      academias_habilitadas: normalizeAcademiesList(
+        u.academias_habilitadas,
+        normalizeAcademy(u.academia_principal),
+      ),
+      supervisor_name: sup ? `${sup.nombres ?? ""} ${sup.apellidos ?? ""}`.trim() || sup.correo : null,
+      supervisor_correo: sup ? sup.correo : null,
+      supervisor_cargo: sup ? sup.cargo : null,
+      supervisor_equipo: sup ? sup.equipo : null,
+    };
+  });
+
+  const supervisors = safeUsers
+    .filter((u) => u.rol === "Supervisor" || u.rol === "Administrador")
+    .map((u) => ({
+      auth_user_id: u.auth_user_id,
+      correo: u.correo,
+      nombre: `${u.nombres ?? ""} ${u.apellidos ?? ""}`.trim() || u.correo,
+      rol: u.rol,
+      equipo: u.equipo,
+    }));
+
+  return jsonResponse({ users: safeUsers, supervisors, history: history ?? [] }, 200);
 }
 
 export async function PATCH(request: Request): Promise<Response> {
@@ -117,7 +195,7 @@ export async function PATCH(request: Request): Promise<Response> {
 
   const { data: current, error: currentError } = await auth.admin
     .from("users")
-    .select("id, academia_principal, academias_habilitadas, rol, estado")
+    .select("id, academia_principal, academias_habilitadas, rol, estado, supervisor_auth_user_id")
     .eq("id", userId)
     .maybeSingle();
 
@@ -146,6 +224,13 @@ export async function PATCH(request: Request): Promise<Response> {
     typeof body.estado === "string" && ALLOWED_STATES.has(body.estado)
       ? body.estado
       : current.estado;
+  const nextSupervisor =
+    body.supervisor_auth_user_id === null || body.supervisor_auth_user_id === ""
+      ? null
+      : typeof body.supervisor_auth_user_id === "string"
+        ? body.supervisor_auth_user_id.trim()
+        : current.supervisor_auth_user_id;
+
   const reason =
     typeof body.reason === "string" && body.reason.trim() !== ""
       ? body.reason.trim().slice(0, 300)
@@ -162,10 +247,11 @@ export async function PATCH(request: Request): Promise<Response> {
       academias_habilitadas: nextEnabled,
       rol: nextRol,
       estado: nextEstado,
+      supervisor_auth_user_id: nextSupervisor,
     })
     .eq("id", userId)
     .select(
-      "id, auth_user_id, nombres, apellidos, tipo_documento, correo, cargo, equipo, rol, estado, primer_ingreso_completado, academia_principal, academias_habilitadas, fecha_actualizacion",
+      "id, auth_user_id, nombres, apellidos, tipo_documento, correo, cargo, equipo, rol, estado, primer_ingreso_completado, academia_principal, academias_habilitadas, supervisor_auth_user_id, fecha_actualizacion",
     )
     .maybeSingle();
 

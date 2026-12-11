@@ -1,6 +1,7 @@
 import { Check, UserCog, X } from "lucide-react";
 import type { Metadata } from "next";
 
+import { ExamAssignmentManager } from "@/components/admin/exam-assignment-manager";
 import { UserAcademyManager } from "@/components/admin/user-academy-manager";
 import { RoleGuard } from "@/components/auth/role-guard";
 import { Badge } from "@/components/ui/badge";
@@ -11,7 +12,7 @@ import { PERMISSION_MATRIX_ROWS, ROLE_LIST } from "@/lib/auth/roles";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
-  title: "Usuarios y Roles · Administrador",
+  title: "Usuarios, Prácticas y Evaluaciones · Administrador",
 };
 
 function AccessCell({ allowed }: { allowed: boolean }) {
@@ -30,13 +31,15 @@ export default function AdminUsuariosPage() {
   return (
     <RoleGuard permission="view:usuarios">
       <PageHeader
-        eyebrow="Vista Administrador · Administración"
-        title="Usuarios, Academias y Matriz de Roles"
-        description="Gestión de cuentas corporativas en Supabase, asignación de academias e historial de modificaciones."
-        meta={<Badge tone="orange">RFC-0051 · Supabase Auth</Badge>}
+        eyebrow="Vista Administrador · Administración Integral"
+        title="Usuarios, Prácticas y Programación de Exámenes"
+        description="Gestión de asesores y supervisores, trazabilidad de prácticas realizadas y programación de evaluaciones en Modo Examen."
+        meta={<Badge tone="orange">Administrador · Supabase</Badge>}
       />
 
       <UserAcademyManager />
+
+      <ExamAssignmentManager className="mt-xl" />
 
       <section aria-label="Roles definidos" className="grid grid-cols-3 gap-md pt-xl max-[900px]:grid-cols-1">
         {ROLE_LIST.map((role) => (
