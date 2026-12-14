@@ -420,7 +420,7 @@ export function LoginForm() {
           <div className="flex items-center gap-md">
             <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-white p-xs shadow-lg">
               <Image
-                src="/brand/atenea_logo_casco_v2.jpg"
+                src="/brand/atenea_logo_casco_v2.png"
                 alt="ATENEA"
                 width={160}
                 height={160}
