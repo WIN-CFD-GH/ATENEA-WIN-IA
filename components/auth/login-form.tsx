@@ -416,29 +416,20 @@ export function LoginForm() {
           className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-win-orange"
         />
 
-        <div className="flex flex-col gap-lg">
-          <div className="flex items-center gap-md">
-            <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-white p-xs shadow-lg">
-              <Image
-                src="/brand/atenea_logo_casco_v2.png"
-                alt="ATENEA"
-                width={160}
-                height={160}
-                priority
-                className="size-full object-contain"
-              />
-            </div>
+        <div className="flex flex-col items-start gap-lg">
+          <span className="inline-flex w-fit items-center gap-2xs rounded-pill border border-white/15 bg-white/8 px-sm py-3xs text-micro font-medium uppercase tracking-eyebrow text-win-orange">
+            <ShieldCheck aria-hidden="true" className="size-3" />
+            Acceso corporativo
+          </span>
 
-            <div className="flex flex-col gap-3xs">
-              <span className="inline-flex w-fit items-center gap-2xs rounded-pill border border-white/15 bg-white/8 px-sm py-3xs text-micro font-medium uppercase tracking-eyebrow text-win-orange">
-                <ShieldCheck aria-hidden="true" className="size-3" />
-                Acceso corporativo
-              </span>
-              <h1 className="font-display text-h2 tracking-display text-white">
-                ATENEA
-              </h1>
-            </div>
-          </div>
+          <Image
+            src="/brand/atenea_logo_casco_v2.png"
+            alt="ATENEA"
+            width={400}
+            height={400}
+            priority
+            className="h-auto w-full max-w-[240px] object-contain"
+          />
         </div>
 
         <div className="flex items-center gap-sm border-t border-white/12 pt-lg">
