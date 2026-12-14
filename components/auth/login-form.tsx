@@ -416,7 +416,7 @@ export function LoginForm() {
           className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-win-orange"
         />
 
-        <div className="flex flex-col items-start gap-lg">
+        <div className="flex flex-1 flex-col items-center justify-center gap-lg text-center">
           <span className="inline-flex w-fit items-center gap-2xs rounded-pill border border-white/15 bg-white/8 px-sm py-3xs text-micro font-medium uppercase tracking-eyebrow text-win-orange">
             <ShieldCheck aria-hidden="true" className="size-3" />
             Acceso corporativo
@@ -428,11 +428,11 @@ export function LoginForm() {
             width={400}
             height={400}
             priority
-            className="h-auto w-full max-w-[240px] object-contain"
+            className="mx-auto h-auto w-full max-w-[300px] object-contain"
           />
         </div>
 
-        <div className="flex items-center gap-sm border-t border-white/12 pt-lg">
+        <div className="flex items-center justify-center gap-sm border-t border-white/12 pt-lg">
           <div className="inline-flex items-center rounded-md bg-white/95 px-xs py-[3px]">
             <Image
               src="/brand/Logo_WIN.png"
