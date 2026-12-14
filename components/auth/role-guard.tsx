@@ -22,9 +22,9 @@ export function RoleGuard({ permission, children }: RoleGuardProps) {
   if (!can(permission)) {
     return (
       <Card
-        eyebrow="Control de acceso · RFC-0019"
-        title="Sección no disponible para este perfil"
-        description={`El perfil activo (${roleDef.modeLabel}) no tiene permisos para visualizar este módulo.`}
+        eyebrow="Acceso restringido"
+        title="Sección no disponible para tu perfil"
+        description={`Tu perfil actual (${roleDef.modeLabel}) no tiene permisos para acceder a este módulo. Si necesitas acceso, solicítalo a un administrador.`}
         action={<ShieldAlert aria-hidden="true" className="size-6 text-win-orange-deep" />}
       >
         <div className="pt-sm">

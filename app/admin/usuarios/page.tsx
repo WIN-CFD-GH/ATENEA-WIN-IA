@@ -34,7 +34,7 @@ export default function AdminUsuariosPage() {
         eyebrow="Vista Administrador · Administración Integral"
         title="Usuarios, Prácticas y Programación de Exámenes"
         description="Gestión de asesores y supervisores, trazabilidad de prácticas realizadas y programación de evaluaciones en Modo Examen."
-        meta={<Badge tone="orange">Administrador · Supabase</Badge>}
+        meta={<Badge tone="orange">Modo Administrador</Badge>}
       />
 
       <UserAcademyManager />

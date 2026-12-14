@@ -586,7 +586,17 @@ export function PersonaManager({
                           variant="ghost"
                           size="sm"
                           disabled={busy}
-                          onClick={() => void runRowAction(persona.id, "toggle-status")}
+                          onClick={() => {
+                            if (
+                              persona.status === "activo" &&
+                              !window.confirm(
+                                `¿Deseas desactivar la persona IA "${persona.name}"? Dejará de estar disponible para nuevas prácticas hasta que vuelvas a activarla.`,
+                              )
+                            ) {
+                              return;
+                            }
+                            void runRowAction(persona.id, "toggle-status");
+                          }}
                           icon={<Power aria-hidden="true" className="size-3.5" />}
                         >
                           {persona.status === "activo" ? "Desactivar" : "Activar"}

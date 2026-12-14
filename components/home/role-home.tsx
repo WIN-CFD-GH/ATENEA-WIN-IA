@@ -61,6 +61,16 @@ export function RoleHome({ metrics }: { metrics: HomeMetrics }) {
 }
 
 function AdvisorHome({ metrics }: { metrics: HomeMetrics }) {
+  const { academiasHabilitadas, academiaPrincipal } = useRole();
+  const hasComercial = academiasHabilitadas.includes("comercial");
+  const hasAtc = academiasHabilitadas.includes("atc");
+  const availableScenarios =
+    (hasComercial ? metrics.commercialPersonasCount : 0) +
+    (hasAtc ? metrics.atcScenariosCount : 0);
+  const primaryHref = academiaPrincipal === "atc" && hasAtc ? "/entrenador-atc" : "/entrenador";
+  const primaryLabel =
+    academiaPrincipal === "atc" && hasAtc ? "Iniciar práctica ATC" : "Iniciar práctica Comercial";
+
   const cards: ModuleCardItem[] = [
     {
       key: "comercial",
@@ -98,26 +108,30 @@ function AdvisorHome({ metrics }: { metrics: HomeMetrics }) {
       cta: "Ver mis reportes",
       icon: FileBarChart2,
     },
-  ];
+  ].filter((card) => {
+    if (card.key === "comercial") return hasComercial;
+    if (card.key === "atc") return hasAtc;
+    return true;
+  });
 
   return (
     <>
       <PageHeader
         eyebrow="Vista Asesor · Capacitación"
         title="Tu espacio de entrenamiento ATENEA"
-        description="Enfócate en practicar tus llamadas en las academias Comercial y ATC, revisar tus reportes y avanzar hacia tus certificaciones."
+        description="Practica tus llamadas en tu academia asignada, revisa tu retroalimentación por criterio y sigue tu evolución."
         meta={<Badge tone="ready">Modo Asesor</Badge>}
         actions={
-          <ButtonLink href="/entrenador" icon={<Drama aria-hidden="true" className="size-4" />}>
-            Iniciar práctica Comercial
+          <ButtonLink href={primaryHref} icon={<Drama aria-hidden="true" className="size-4" />}>
+            {primaryLabel}
           </ButtonLink>
         }
       />
 
       <section aria-label="Resumen del asesor" className="grid grid-cols-3 gap-md max-[900px]:grid-cols-1">
-        <StatCard emphasis="hero" label="Academias habilitadas" value="2" detail="Comercial y ATC operativas" />
-        <StatCard label="Escenarios disponibles" value={`${metrics.commercialPersonasCount + metrics.atcScenariosCount}`} detail={`${metrics.commercialPersonasCount} Comercial · ${metrics.atcScenariosCount} ATC`} />
-        <StatCard label="Meta de certificación" value="85/100" detail="Promedio mínimo requerido por academia" />
+        <StatCard emphasis="hero" label="Academias habilitadas" value={`${academiasHabilitadas.length}`} detail="Acceso según tu perfil asignado" />
+        <StatCard label="Escenarios disponibles" value={`${availableScenarios}`} detail="Disponibles para practicar ahora" />
+        <StatCard label="Meta de aprobación" value="85/100" detail="Puntaje mínimo objetivo por evaluación" />
       </section>
 
       <ModuleGrid items={cards} />

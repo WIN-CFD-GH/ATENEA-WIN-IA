@@ -689,7 +689,17 @@ export function ScenarioManager({
                             variant="ghost"
                             size="sm"
                             disabled={busy}
-                            onClick={() => void runRowAction(scenario.id, "toggle-status")}
+                            onClick={() => {
+                              if (
+                                scenario.status === "activo" &&
+                                !window.confirm(
+                                  `¿Deseas desactivar el escenario "${scenario.name}"? Dejará de estar disponible para nuevas prácticas hasta que vuelvas a activarlo.`,
+                                )
+                              ) {
+                                return;
+                              }
+                              void runRowAction(scenario.id, "toggle-status");
+                            }}
                             icon={<Power aria-hidden="true" className="size-3.5" />}
                           >
                             {scenario.status === "activo" ? "Desactivar" : "Activar"}

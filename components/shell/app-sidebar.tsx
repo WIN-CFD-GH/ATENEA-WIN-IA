@@ -9,7 +9,6 @@ import {
   Drama,
   FileBarChart2,
   FileText,
-  FlaskConical,
   House,
   Layers,
   Lightbulb,
@@ -164,15 +163,6 @@ export function AppSidebar() {
         </nav>
 
         <div className={styles.account}>
-          <div className={styles.simulated}>
-            <FlaskConical aria-hidden="true" className={styles.icon} />
-            <span>
-              <strong className={styles.simulatedTitle}>Datos simulados</strong>
-              <span className={styles.simulatedBody}>
-                Demo para comité. Ningún dato corresponde a clientes reales.
-              </span>
-            </span>
-          </div>
           <p className={styles.footer}>Win Internet © 2026</p>
         </div>
       </div>
