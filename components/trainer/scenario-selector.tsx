@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight, ChevronDown, Sparkles } from "lucide-react";
+import { useState } from "react";
 
 import { useRole } from "@/components/auth/role-context";
 import {
@@ -69,6 +70,7 @@ export function ScenarioSelector({
 }: ScenarioSelectorProps) {
   const { role, academiaPrincipal, examAssignments } = useRole();
   const [mode] = usePracticeMode();
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const targetAcademy = academy ?? academiaPrincipal;
   const activeExams = examAssignments.filter(
@@ -105,52 +107,76 @@ export function ScenarioSelector({
 
       <PracticeModeSelector academy={academy} />
 
-      <div className="grid grid-cols-3 gap-lg max-[1280px]:grid-cols-2 max-[800px]:grid-cols-1">
-        {visibleScenarios.map((scenario) => (
-          <article
-            key={scenario.id}
-            className="flex flex-col justify-between gap-md rounded-card border border-line bg-white p-xl shadow-surface transition-shadow hover:shadow-md"
-          >
-            <div className="flex flex-col gap-md">
-              <div className="flex items-center justify-between gap-sm">
-                <DifficultyDots level={scenario.difficulty} />
-                <span className="text-micro font-medium uppercase tracking-wider text-ink-muted">
-                  {scenario.indexLabel}
-                </span>
-              </div>
-
-              <div className="flex flex-col gap-3xs">
-                <h3 className="text-h3 text-ink">{scenario.title}</h3>
-                {scenario.subtitle ? (
-                  <p className="text-meta font-medium text-ink-muted">{scenario.subtitle}</p>
-                ) : null}
-              </div>
-
-              <p className="text-body text-ink-muted">
-                <strong className="font-medium text-ink">Descripción: </strong>
-                {scenario.description}
-              </p>
-
-              <div className="rounded-panel border border-tint-note-line bg-tint-note-bg p-md">
-                <p className="text-meta text-tint-note-ink">
-                  <strong className="font-semibold">Objetivo: </strong>
-                  {scenario.objective}
-                </p>
-              </div>
-            </div>
-
-            <div className="pt-xs">
-              <ButtonLink
-                href={resolveHref(scenario.href)}
-                prefetch={false}
-                className="w-full justify-center"
-                icon={<ArrowRight aria-hidden="true" className="size-4" />}
+      <div className="grid grid-cols-3 items-start gap-md max-[1280px]:grid-cols-2 max-[800px]:grid-cols-1">
+        {visibleScenarios.map((scenario) => {
+          const isOpen = expandedId === scenario.id;
+          return (
+            <article
+              key={scenario.id}
+              className={cn(
+                "overflow-hidden rounded-card border bg-white shadow-surface transition-all",
+                isOpen ? "border-win-orange shadow-md" : "border-line hover:border-win-orange/50 hover:shadow-md",
+              )}
+            >
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                onClick={() => setExpandedId(isOpen ? null : scenario.id)}
+                className="flex w-full cursor-pointer flex-col gap-sm p-lg text-left"
               >
-                {ctaLabel}
-              </ButtonLink>
-            </div>
-          </article>
-        ))}
+                <div className="flex w-full items-center justify-between gap-sm">
+                  <DifficultyDots level={scenario.difficulty} />
+                  <span className="inline-flex items-center gap-2xs text-micro font-medium uppercase tracking-wider text-ink-muted">
+                    {scenario.indexLabel}
+                    <ChevronDown
+                      aria-hidden="true"
+                      className={cn(
+                        "size-4 text-ink-muted transition-transform",
+                        isOpen && "rotate-180 text-win-orange",
+                      )}
+                    />
+                  </span>
+                </div>
+
+                <h3 className="text-h3 text-ink">{scenario.title}</h3>
+              </button>
+
+              {isOpen ? (
+                <div className="flex flex-col gap-md border-t border-line px-lg pb-lg pt-md">
+                  {scenario.subtitle ? (
+                    <p className="text-meta font-medium text-ink">
+                      <strong className="font-semibold text-ink">Cliente: </strong>
+                      {scenario.subtitle}
+                    </p>
+                  ) : null}
+
+                  <p className="text-body text-ink-muted">
+                    <strong className="font-medium text-ink">Descripción: </strong>
+                    {scenario.description}
+                  </p>
+
+                  <div className="rounded-panel border border-tint-note-line bg-tint-note-bg p-md">
+                    <p className="text-meta text-tint-note-ink">
+                      <strong className="font-semibold">Objetivo: </strong>
+                      {scenario.objective}
+                    </p>
+                  </div>
+
+                  <div className="pt-2xs">
+                    <ButtonLink
+                      href={resolveHref(scenario.href)}
+                      prefetch={false}
+                      className="w-full justify-center"
+                      icon={<ArrowRight aria-hidden="true" className="size-4" />}
+                    >
+                      {ctaLabel}
+                    </ButtonLink>
+                  </div>
+                </div>
+              ) : null}
+            </article>
+          );
+        })}
       </div>
     </section>
   );

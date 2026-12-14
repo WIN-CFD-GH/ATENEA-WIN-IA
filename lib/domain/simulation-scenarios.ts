@@ -34,26 +34,35 @@ const ATC_DIFFICULTY_BY_ID: Record<string, DifficultyLevel> = {
   "consulta-saldo": 1,
   facturacion: 2,
   "cambio-plan": 2,
-  "soporte-tecnico": 2,
   "validacion-identidad": 2,
   "suspension-temporal": 2,
+  "queja-reclamo": 3,
   reclamo: 3,
+  traslado: 3,
+  baja: 3,
   "baja-retencion": 3,
+  "soporte-tecnico": 3,
 };
 
 /**
  * Convierte los escenarios ATC disponibles a tarjetas de selección para el asesor,
- * manteniendo ocultas las referencias internas de protocolo y evaluación.
+ * ordenadas por nivel de dificultad (1 → 2 → 3) y manteniendo ocultas las referencias internas.
  */
 export function getAtcSimulationScenarios(): SimulationScenarioItem[] {
-  return ATC_SCENARIOS.map((scenario, index) => ({
-    id: scenario.id,
-    indexLabel: `ESCENARIO ${index + 1}`,
-    title: scenario.title,
-    subtitle: `${scenario.customerName} · ${scenario.publicContext}`,
-    difficulty: ATC_DIFFICULTY_BY_ID[scenario.id] ?? 2,
-    description: scenario.description,
-    objective: scenario.hidden.acceptanceCondition,
-    href: `/entrenador-atc/sesion/${scenario.id}`,
-  }));
+  return [...ATC_SCENARIOS]
+    .sort((a, b) => {
+      const diffA = ATC_DIFFICULTY_BY_ID[a.id] ?? 2;
+      const diffB = ATC_DIFFICULTY_BY_ID[b.id] ?? 2;
+      return diffA - diffB;
+    })
+    .map((scenario, index) => ({
+      id: scenario.id,
+      indexLabel: `ESCENARIO ${index + 1}`,
+      title: scenario.title,
+      subtitle: `${scenario.customerName} · ${scenario.publicContext}`,
+      difficulty: ATC_DIFFICULTY_BY_ID[scenario.id] ?? 2,
+      description: scenario.description,
+      objective: scenario.hidden.acceptanceCondition,
+      href: `/entrenador-atc/sesion/${scenario.id}`,
+    }));
 }
