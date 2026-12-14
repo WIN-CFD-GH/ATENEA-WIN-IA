@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, ClipboardCheck, Search, X } from "lucide-react";
+import { ArrowRight, Check, ClipboardCheck, Copy, Search, X } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { ScorePill } from "@/components/shared/domain-badges";
@@ -23,6 +23,7 @@ export type AssignmentRow = {
 export function AsignacionesTable({ rows }: { rows: readonly AssignmentRow[] }) {
   const [query, setQuery] = useState("");
   const [selectedCriterion, setSelectedCriterion] = useState<string>("all");
+  const [copied, setCopied] = useState(false);
 
   const criteriaOptions = useMemo(() => {
     const map = new Map<string, string>();
@@ -93,6 +94,31 @@ export function AsignacionesTable({ rows }: { rows: readonly AssignmentRow[] }) 
             </option>
           ))}
         </select>
+
+        <button
+          type="button"
+          disabled={filtered.length === 0}
+          onClick={() => {
+            const summary = filtered
+              .map(
+                (r) =>
+                  `• ${r.advisorName} (${r.avg}/100) — Reforzar: ${r.criterionLabel} → Escenario: ${r.personaName}`,
+              )
+              .join("\n");
+            void navigator.clipboard?.writeText(summary).then(() => {
+              setCopied(true);
+              window.setTimeout(() => setCopied(false), 2000);
+            });
+          }}
+          className="inline-flex h-(--control-sm) cursor-pointer items-center gap-2xs rounded-[var(--radius-field)] border border-line-strong bg-white px-md text-meta font-medium text-ink transition-colors hover:border-win-orange hover:text-win-orange-deep disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {copied ? (
+            <Check aria-hidden="true" className="size-4 text-win-orange" />
+          ) : (
+            <Copy aria-hidden="true" className="size-4 text-ink-muted" />
+          )}
+          <span>{copied ? "Copiado" : "Copiar resumen"}</span>
+        </button>
       </div>
 
       <div className={TABLE.wrap}>

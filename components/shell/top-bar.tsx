@@ -4,11 +4,12 @@ import { CalendarDays } from "lucide-react";
 
 import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import { CurrentDate } from "@/components/shell/current-date";
+import { QuickHelpButton } from "@/components/shell/quick-help";
 import { UserMenu } from "@/components/shell/user-menu";
 
 /**
  * Barra superior de cada página:
- * muestra breadcrumbs contextuales, fecha local y menú permanente de identidad del usuario
+ * muestra breadcrumbs contextuales, fecha local, ayuda rápida por perfil y menú permanente de identidad
  * sin duplicar badges ni jerga técnica.
  */
 export function TopBar() {
@@ -21,6 +22,7 @@ export function TopBar() {
         </span>
 
         <div className="flex flex-wrap items-center gap-sm">
+          <QuickHelpButton />
           <UserMenu />
         </div>
       </div>
