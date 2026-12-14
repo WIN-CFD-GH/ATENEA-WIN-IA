@@ -416,9 +416,9 @@ export function LoginForm() {
           className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-win-orange"
         />
 
-        <div className="flex flex-col gap-xl">
+        <div className="flex flex-col gap-lg">
           <div className="flex items-center gap-md">
-            <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-white p-xs shadow-lg">
+            <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-white p-xs shadow-lg">
               <Image
                 src="/brand/atenea_logo_casco_v2.jpg"
                 alt="ATENEA"
@@ -429,40 +429,29 @@ export function LoginForm() {
               />
             </div>
 
-            <div className="flex flex-col gap-2xs">
-              <span className="inline-flex w-fit items-center gap-2xs rounded-pill border border-white/15 bg-white/8 px-md py-3xs text-micro font-medium uppercase tracking-eyebrow text-win-orange">
-                <ShieldCheck aria-hidden="true" className="size-3.5" />
+            <div className="flex flex-col gap-3xs">
+              <span className="inline-flex w-fit items-center gap-2xs rounded-pill border border-white/15 bg-white/8 px-sm py-3xs text-micro font-medium uppercase tracking-eyebrow text-win-orange">
+                <ShieldCheck aria-hidden="true" className="size-3" />
                 Acceso corporativo
               </span>
-              <h1 className="font-display text-hero tracking-display text-white">
+              <h1 className="font-display text-h2 tracking-display text-white">
                 ATENEA
               </h1>
             </div>
           </div>
-
-          <p className="text-body text-ink-on-dark-muted">
-            Plataforma oficial de Entrenamiento y Evaluación WIN con IA. Tu perfil, rol operativo
-            y academia se asignan automáticamente desde Supabase.
-          </p>
         </div>
 
-        <div className="flex flex-col gap-md border-t border-white/12 pt-lg text-meta text-ink-on-dark-muted">
-          <p>
-            Simulador de roleplay con IA, seguimiento de supervisores y gestión de
-            calidad para equipos comerciales y de atención.
-          </p>
-          <div className="flex items-center gap-sm">
-            <div className="inline-flex items-center rounded-md bg-white/95 px-xs py-[3px]">
-              <Image
-                src="/brand/Logo_WIN.png"
-                alt="WIN"
-                width={950}
-                height={390}
-                className="h-4 w-auto object-contain"
-              />
-            </div>
-            <p className="text-micro text-white/60">Win Internet © 2026</p>
+        <div className="flex items-center gap-sm border-t border-white/12 pt-lg">
+          <div className="inline-flex items-center rounded-md bg-white/95 px-xs py-[3px]">
+            <Image
+              src="/brand/Logo_WIN.png"
+              alt="WIN"
+              width={950}
+              height={390}
+              className="h-4 w-auto object-contain"
+            />
           </div>
+          <p className="text-micro text-white/60">Win Internet © 2026</p>
         </div>
       </aside>
 
@@ -484,7 +473,7 @@ export function LoginForm() {
                 {mode === "login"
                   ? "Usa tu correo corporativo asignado para ingresar."
                   : mode === "forgot"
-                    ? "Te enviaremos un enlace de recuperación mediante Supabase Auth."
+                    ? "Te enviaremos un enlace de recuperación a tu correo corporativo."
                     : mode === "reset"
                       ? "Define tu nueva contraseña corporativa (mínimo 8 caracteres)."
                       : "Completa tus datos corporativos para activar tu acceso en ATENEA."}
