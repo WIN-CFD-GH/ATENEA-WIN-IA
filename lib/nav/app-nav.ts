@@ -104,13 +104,14 @@ export const APP_NAV_ITEMS: readonly AppNavItem[] = [
   },
 
   // Mi Capacitación (Asesor)
+  // Oculto para perfiles de asesor de las distintas academias
   {
     key: "mi-ruta",
     href: "/mi-ruta",
     label: "Mi Ruta de Aprendizaje",
     icon: "rubrics",
     section: "advisor",
-    roles: ["asesor"],
+    roles: [],
   },
   {
     key: "mis-practicas",
@@ -128,13 +129,14 @@ export const APP_NAV_ITEMS: readonly AppNavItem[] = [
     section: "advisor",
     roles: ["asesor"],
   },
+  // Oculto para perfiles de asesor de las distintas academias
   {
     key: "mis-certificaciones",
     href: "/mis-certificaciones",
     label: "Mis Certificaciones",
     icon: "certifications",
     section: "advisor",
-    roles: ["asesor"],
+    roles: [],
   },
 
   // Seguimiento (Supervisor)

@@ -63,15 +63,6 @@ export function RoleHome({ metrics }: { metrics: HomeMetrics }) {
 function AdvisorHome({ metrics }: { metrics: HomeMetrics }) {
   const cards: ModuleCardItem[] = [
     {
-      key: "mi-ruta",
-      href: "/mi-ruta",
-      eyebrow: "Mi Capacitación",
-      title: "Mi Ruta de Aprendizaje",
-      description: "Avanza por Comercial Nivel 1–2 y ATC Nivel 1–2 con progreso visual y certificaciones.",
-      cta: "Abrir mi ruta",
-      icon: Layers,
-    },
-    {
       key: "comercial",
       href: "/entrenador",
       eyebrow: "Academia Comercial",
@@ -106,15 +97,6 @@ function AdvisorHome({ metrics }: { metrics: HomeMetrics }) {
       description: "Consulta tus puntajes por criterio, fortalezas detectadas y oportunidades de mejora.",
       cta: "Ver mis reportes",
       icon: FileBarChart2,
-    },
-    {
-      key: "certificaciones",
-      href: "/mis-certificaciones",
-      eyebrow: "Mi Capacitación",
-      title: "Mis Certificaciones",
-      description: "Sigue tu avance hacia las certificaciones oficiales de Academia Comercial y Academia ATC.",
-      cta: "Ver certificaciones",
-      icon: Award,
     },
   ];
 
