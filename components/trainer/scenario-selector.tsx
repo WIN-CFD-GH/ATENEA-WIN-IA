@@ -30,6 +30,7 @@ type ScenarioSelectorProps = {
   eyebrow?: string;
   title?: string;
   description?: string;
+  showHeader?: boolean;
   scenarios: readonly SimulationScenarioItem[];
   ctaLabel?: string;
 };
@@ -65,6 +66,7 @@ export function ScenarioSelector({
   eyebrow = "Entrenamiento interactivo",
   title = "Selecciona tu escenario de simulación",
   description = "Elige el escenario que deseas practicar para comenzar la simulación.",
+  showHeader = true,
   scenarios,
   ctaLabel = "Iniciar simulación",
 }: ScenarioSelectorProps) {
@@ -93,17 +95,19 @@ export function ScenarioSelector({
   };
 
   return (
-    <section aria-labelledby="scenario-selector-title" className="flex flex-col gap-lg">
-      <div className="flex flex-col gap-2xs">
-        <span className="inline-flex items-center gap-2xs text-eyebrow uppercase tracking-wider text-win-orange-deep font-medium">
-          <Sparkles aria-hidden="true" className="size-3.5" />
-          {eyebrow}
-        </span>
-        <h2 id="scenario-selector-title" className="text-h2 text-ink">
-          {title}
-        </h2>
-        <p className="max-w-[68ch] text-body text-ink-muted">{description}</p>
-      </div>
+    <section aria-label={showHeader ? undefined : "Escenarios de simulación"} aria-labelledby={showHeader ? "scenario-selector-title" : undefined} className="flex flex-col gap-lg">
+      {showHeader ? (
+        <div className="flex flex-col gap-2xs">
+          <span className="inline-flex items-center gap-2xs text-eyebrow uppercase tracking-wider text-win-orange-deep font-medium">
+            <Sparkles aria-hidden="true" className="size-3.5" />
+            {eyebrow}
+          </span>
+          <h2 id="scenario-selector-title" className="text-h2 text-ink">
+            {title}
+          </h2>
+          <p className="max-w-[68ch] text-body text-ink-muted">{description}</p>
+        </div>
+      ) : null}
 
       <PracticeModeSelector academy={academy} />
 

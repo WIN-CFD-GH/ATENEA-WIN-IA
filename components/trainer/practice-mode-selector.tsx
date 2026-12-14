@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Award, CheckCircle2, GraduationCap, ShieldCheck, XCircle } from "lucide-react";
+import { ArrowRight, Award, GraduationCap, ShieldCheck, XCircle } from "lucide-react";
 import { useCallback, useSyncExternalStore } from "react";
 
 import { useRole, type ExamAssignmentItem } from "@/components/auth/role-context";
@@ -95,20 +95,13 @@ export function PracticeModeSelector({
   const effectiveMode: PracticeMode = canUseExamMode ? mode : "training";
 
   return (
-    <div className="rounded-card border border-line bg-white p-lg shadow-surface">
+    <div className="rounded-card border border-line bg-white p-md shadow-surface">
       <div className="flex flex-wrap items-center justify-between gap-md">
-        <div className="flex flex-col gap-3xs">
-          <span className="text-eyebrow uppercase tracking-wider text-win-orange font-medium">
-            Modalidad de simulación
-          </span>
-          <h3 className="text-h3 text-ink">
-            {effectiveMode === "training" ? "Modo Entrenamiento" : "Modo Examen"}
-          </h3>
-        </div>
+        <span className="text-meta font-medium text-ink-muted">Modalidad</span>
 
         <div
           role="group"
-          aria-label="Seleccionar modalidad de simulación"
+          aria-label="Seleccionar modalidad"
           className="inline-flex items-center gap-3xs rounded-pill border border-line bg-tint-neutral-bg p-3xs"
         >
           <button
@@ -123,7 +116,7 @@ export function PracticeModeSelector({
             )}
           >
             <GraduationCap aria-hidden="true" className="size-4" />
-            <span>Modo Entrenamiento</span>
+            <span>Entrenamiento</span>
           </button>
           {canUseExamMode ? (
             <button
@@ -138,28 +131,13 @@ export function PracticeModeSelector({
               )}
             >
               <Award aria-hidden="true" className="size-4" />
-              <span>Modo Examen</span>
+              <span>Examen</span>
             </button>
           ) : null}
         </div>
       </div>
 
-      {compact ? null : effectiveMode === "training" ? (
-        <div className="mt-md flex flex-wrap items-center gap-md text-meta text-ink-muted">
-          <span className="inline-flex items-center gap-3xs text-tint-ready-ink font-medium">
-            <CheckCircle2 aria-hidden="true" className="size-4" /> Coaching habilitado
-          </span>
-          <span className="inline-flex items-center gap-3xs text-tint-ready-ink font-medium">
-            <CheckCircle2 aria-hidden="true" className="size-4" /> Indicaciones visibles
-          </span>
-          <span className="inline-flex items-center gap-3xs text-tint-ready-ink font-medium">
-            <CheckCircle2 aria-hidden="true" className="size-4" /> Ayudas contextuales
-          </span>
-          <span className="inline-flex items-center gap-3xs text-tint-ready-ink font-medium">
-            <CheckCircle2 aria-hidden="true" className="size-4" /> Retroalimentación inmediata
-          </span>
-        </div>
-      ) : (
+      {compact || effectiveMode === "training" ? null : (
         <div className="mt-md flex flex-wrap items-center gap-md text-meta text-ink-muted">
           <span className="inline-flex items-center gap-3xs text-tint-failed-ink font-medium">
             <XCircle aria-hidden="true" className="size-4" /> Sin coaching

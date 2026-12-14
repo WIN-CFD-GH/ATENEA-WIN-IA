@@ -30,7 +30,7 @@ export default function AtcTrainerPage() {
       />
       <ScenarioSelector
         academy="atc"
-        eyebrow="Academia ATC · Modo Asesor"
+        showHeader={false}
         scenarios={atcScenarios}
       />
     </>
@@ -59,7 +59,7 @@ export default function AtcTrainerPage() {
       <div className="pt-xl">
         <ScenarioSelector
           academy="atc"
-          eyebrow="Academia ATC"
+          showHeader={false}
           scenarios={atcScenarios}
         />
       </div>
