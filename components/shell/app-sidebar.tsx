@@ -13,6 +13,8 @@ import {
   Layers,
   Lightbulb,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plug,
   Settings,
   Sparkles,
@@ -204,6 +206,11 @@ function Brand({ interactive = false, collapsed = false, onToggle }: BrandProps)
         className={styles.brandToggle}
       >
         {content}
+        {collapsed ? (
+          <PanelLeftOpen aria-hidden="true" className="size-4 shrink-0 opacity-75" />
+        ) : (
+          <PanelLeftClose aria-hidden="true" className="size-4 shrink-0 opacity-75" />
+        )}
       </button>
     );
   }
