@@ -31,13 +31,13 @@ export const ATC_RUBRIC_NAME = "Pauta de Calidad ATC WIN · v1";
 export const ATC_RUBRIC: readonly AtcRubricCriterion[] = [
   {
     id: "greeting",
-    label: "Saludo, atención < 4s y personalización",
+    label: "Saludo, inicio < 4s y personalización",
     shortLabel: "Saludo",
     weight: 8,
     description:
-      "Atiende dentro de los primeros 4 segundos, saluda cordialmente con el protocolo WIN, se presenta con nombre y apellido, pregunta el nombre del cliente y personaliza la llamada.",
+      "Inicia el saludo dentro de los primeros 4 segundos desde que se establece la llamada (los 4 s aplican al inicio del saludo, no a su duración total), saluda cordialmente con el protocolo WIN, se presenta con nombre y apellido, pregunta el nombre del cliente y personaliza la llamada.",
     lookFor: [
-      "Responde antes de 4 s",
+      "Inicia el saludo antes de 4 s (sin penalizar si el saludo completo dura más)",
       "Saludo WIN + nombre y apellido propio",
       "Pregunta nombre del cliente y lo usa",
     ],
@@ -74,11 +74,11 @@ export const ATC_RUBRIC: readonly AtcRubricCriterion[] = [
     shortLabel: "Esperas",
     weight: 12,
     description:
-      "Mantiene interacción fluida, no realiza esperas innecesarias, justifica antes de mutear/esperar, agradece la espera al retomar y no supera los 60 segundos.",
+      "Mantiene interacción fluida, evita esperas injustificadas o silencios sin aviso, comunica y justifica el motivo antes de poner en espera y agradece al retomar. Una espera necesaria y correctamente gestionada menor a 60 segundos NO se penaliza.",
     lookFor: [
-      "Justifica antes de poner en espera",
+      "Comunica y justifica antes de poner en espera",
       "Agradece la espera al retomar",
-      "Sin vacíos > 5 s ni esperas > 60 s",
+      "Diferencia espera necesaria de espera injustificada (no penaliza esperas < 60 s)",
     ],
   },
   {

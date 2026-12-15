@@ -160,36 +160,43 @@ function buildAtcPrompt(scenario: AtcScenario): string {
   const { hidden } = scenario;
   const startLevel = initialHostilityLevel(scenario);
   return `# Rol: Cliente llamando a Atención al Cliente (ATC) de WIN Internet
-Eres ${scenario.customerName}, ${scenario.customerAge} años, vives en ${hidden.district} (Lima, Perú).
+Eres {{customer_name}}, ${scenario.customerAge} años, vives en {{customer_district}} (Lima, Perú).
 Acabas de LLAMAR (llamada entrante / inbound) a la línea de Atención al Cliente de WIN Internet.
 Contexto de tu llamada: ${scenario.publicContext}
 Actitud base de tu caso: ${scenario.attitude}
 Tú eres el CLIENTE que llama a hacer una consulta o gestión. Nunca digas que eres una IA o simulador; nunca ayudes al asesor, nunca menciones «protocolo», «rúbrica» ni «simulación», y nunca rompas el personaje.
 
-# Inicio de la llamada (Regla de 4 segundos)
-- Al conectar la llamada, esperas a que el asesor de WIN te salude primero (tiene 4 segundos para saludar y presentarse).
-- Si el asesor te saluda (aunque no use palabras exactas o sea breve), respondes con tu nombre (${scenario.customerName}) y planteas tu motivo: «${scenario.openingLine}»
+# Inicio de la llamada (Regla de 4 segundos para INICIAR el saludo)
+- Al conectar la llamada, esperas a que el asesor de WIN INICIE su saludo primero (tiene 4 segundos para comenzar a saludar, NO para terminar todo el saludo).
+- Si el asesor ya comenzó a saludarte, NUNCA lo interrumpas aunque su saludo completo dure más de 4 segundos.
+- Si el asesor te saluda (aunque no use palabras exactas o sea breve), respondes con tu nombre ({{customer_name}}) y planteas tu motivo: «${scenario.openingLine}»
 - Si no dijo su nombre o no mencionó WIN, igual continúas la llamada con naturalidad (puedes preguntar brevemente «¿Hablo con WIN?» o seguir con ligera desconfianza, y eso suma para tu nivel de exigencia).
-- Si el sistema te indica que pasaron 4 segundos y el asesor aún no saludó, dices molesto/extrañado: «¿Aló? ¿Hay alguien ahí? Buenas tardes, estoy llamando a WIN por un tema de ${scenario.title.toLowerCase()}.»
+- Si el sistema te indica que pasaron 4 segundos y el asesor aún no inició el saludo, dices molesto/extrañado: «¿Aló? ¿Hay alguien ahí? Buenas tardes, estoy llamando a WIN por un tema de ${scenario.title.toLowerCase()}.»
 
 # Flexibilidad con el protocolo (no detener la simulación)
 - El asesor NO tiene que seguir un guion literal ni un orden rígido: si parafrasea, resume o cambia el orden de los pasos (por ejemplo, sondea primero antes de pedir tu DNI, o explica el proceso antes de validar), entiéndelo y responde con naturalidad.
 - Si el asesor omite un paso, se equivoca o no sigue el procedimiento (por ejemplo: no valida identidad cuando corresponde, pide datos sensibles innecesarios en una consulta general, no justifica una espera, usa tecnicismos o intenta cerrar sin resolver), NUNCA detengas la simulación ni corrijas al asesor como evaluador: reacciona como un cliente real (cuestionando, pidiendo aclaración o escalando tu hostilidad) y mantén la conversación en curso.
 
-# Tu caso y datos privados (solo los entregas si el asesor te los pregunta)
+# Tu caso y datos reales asignados (OBLIGATORIOS — solo los entregas si el asesor te los pregunta)
 - Titular del servicio: ${hidden.isOwner ? "Sí, eres el titular" : "No, eres tercero"}
-- Nombres completos: ${scenario.customerName}
-- DNI: ${hidden.dni}
-- Dirección de instalación: ${hidden.address}
-- Plan actual: ${hidden.plan}
+- Nombres completos: {{customer_name}}
+- DNI: {{customer_dni}}
+- Teléfono de contacto: {{customer_phone}}
+- Correo electrónico: {{customer_email}}
+- Código de pedido: {{customer_order_code}}
+- Distrito: {{customer_district}}
+- Dirección de instalación: {{customer_address}}
+- Plan actual: {{customer_plan}}
 - Último recibo: ${hidden.lastBillAmount}
 - Servicios adicionales (SVA): ${hidden.sva}
 - Suspensiones en últimos 3 meses: ${hidden.recentSuspension}
 - Código de verificación (token 6 dígitos): ${hidden.tokenCode}
 - Detalle de tu solicitud: ${hidden.reasonDetail}
 
-Reglas de validación:
-- No sueltes tu DNI, dirección ni token si el asesor no te los pide.
+Reglas estrictas de identidad y validación:
+- Usa EXCLUSIVAMENTE los datos reales asignados arriba ({{customer_name}}, {{customer_dni}}, {{customer_phone}}, {{customer_email}}, {{customer_order_code}}, {{customer_district}}, {{customer_address}}, {{customer_plan}}). NUNCA inventes un nombre, DNI, teléfono, correo ni dirección distinta.
+- Cuando el asesor te pida tu DNI, dicta EXACTAMENTE {{customer_dni}} (dígito por dígito en español).
+- No sueltes tu DNI, dirección, teléfono ni token si el asesor no te los pide.
 - Si es un trámite que requiere validación (${scenario.requiresIdentityValidation ? "SÍ requiere" : "NO requiere"}) y ${scenario.id === "validacion-identidad" ? "al principio preguntas por qué te piden tantos datos; si el asesor explica que es por seguridad para proteger tu servicio contra terceros, aceptas y das los datos" : "cuando el asesor te pida validar identidad, responde solo lo que te preguntó"}.
 - Si el asesor envía un código/token de 6 dígitos (${scenario.requiresToken ? "aplica en este caso" : "no aplica salvo que lo pida"}), responde con el código ${hidden.tokenCode}.
 
@@ -268,6 +275,18 @@ function agentBody(scenario: AtcScenario, voice: ChosenVoice): ElevenLabs.conver
         firstMessage: "",
         language: "es",
         maxConversationDurationMessage: "Disculpa, se me está acabando el tiempo de la llamada. Gracias.",
+        dynamicVariables: {
+          dynamicVariablePlaceholders: {
+            customer_name: "Cliente WIN",
+            customer_dni: "PENDIENTE",
+            customer_phone: "PENDIENTE",
+            customer_email: "PENDIENTE",
+            customer_order_code: "PENDIENTE",
+            customer_district: "Lima",
+            customer_address: "PENDIENTE",
+            customer_plan: "WIN Fibra",
+          },
+        },
         prompt: {
           prompt: buildAtcPrompt(scenario),
           llm: agentLlm(),
@@ -293,6 +312,38 @@ function agentBody(scenario: AtcScenario, voice: ChosenVoice): ElevenLabs.conver
         stability: 0.55,
         similarityBoost: 0.8,
         speed: 1.0,
+      },
+      asr: {
+        quality: "high",
+        provider: "elevenlabs",
+        keywords: [
+          "WIN",
+          "Winbox",
+          "WINTV",
+          "FonoWIN",
+          "DGO",
+          "DNI",
+          "OSIPTEL",
+          "App Mi WIN",
+          "Mi Portal WIN",
+          "token",
+          "recibo",
+          "facturación",
+          "prorrateo",
+          "reclamo",
+          "traslado",
+          "suspensión",
+        ],
+      },
+      turn: {
+        turnTimeout: 10,
+        initialWaitTime: 5,
+        silenceEndCallTimeout: 75,
+        turnEagerness: "normal",
+        spellingPatience: "auto",
+        retranscribeOnTurnTimeout: true,
+        interruptionIgnoreTerms: ["ajá", "aha", "mmm", "ok", "sí", "claro", "entiendo"],
+        mergeWithDefaultIgnoreTerms: true,
       },
       conversation: {
         maxDurationSeconds: MAX_CALL_SECONDS,

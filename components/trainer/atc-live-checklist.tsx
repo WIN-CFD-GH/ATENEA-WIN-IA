@@ -22,7 +22,7 @@ export function AtcLiveChecklist({
       {greetingTimedOut && advisorTexts.length === 0 ? (
         <div className="mb-sm flex items-center gap-xs rounded-md bg-orange-soft px-sm py-xs text-meta text-orange-text">
           <Clock aria-hidden="true" className="size-4 shrink-0" />
-          <span>Pasaron 4 s sin saludo inicial — el cliente tomó la palabra.</span>
+          <span>Pasaron 4 s sin iniciar el saludo — el cliente tomó la palabra.</span>
         </div>
       ) : null}
       <ul className="flex flex-col gap-xs">

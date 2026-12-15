@@ -7,6 +7,8 @@ export type AtcEvaluationContext = {
   scenarioId: string;
   scenarioTitle: string;
   customerName: string;
+  /** Segundos transcurridos desde la conexión hasta el inicio del saludo del asesor (si se midió en vivo). */
+  greetingStartSec?: number | null;
 };
 
 export type AtcEvaluationRequest = {

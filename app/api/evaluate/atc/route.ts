@@ -56,10 +56,21 @@ export async function POST(request: Request): Promise<Response> {
     return errorResponse(503, "evaluator_unavailable", "El evaluador IA no está configurado en este entorno.");
   }
 
+  const rawGreetingStart = (record.context as Record<string, unknown>).greetingStartSec;
+  const greetingStartSec =
+    typeof rawGreetingStart === "number" && Number.isFinite(rawGreetingStart) && rawGreetingStart >= 0
+      ? Number(rawGreetingStart.toFixed(1))
+      : null;
+
   try {
     const evaluation = await evaluateAtcTranscript({
       turns,
-      context: { scenarioId: scenario.id, scenarioTitle: scenario.title, customerName: scenario.customerName },
+      context: {
+        scenarioId: scenario.id,
+        scenarioTitle: scenario.title,
+        customerName: scenario.customerName,
+        greetingStartSec,
+      },
     });
     return Response.json(evaluation, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {

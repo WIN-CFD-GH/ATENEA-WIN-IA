@@ -43,13 +43,27 @@ export async function GET(_request: Request, { params }: Params): Promise<Respon
   try {
     const conversation = await client.conversationalAi.conversations.get(id);
     if (!isKnownAgent(conversation.agentId)) return jsonError(404, "not_found", "La conversación no existe.");
+    // RFC-0055: Filtrar turnos vacíos y repeticiones consecutivas idénticas del mismo rol sin inventar texto.
+    const transcript: VoiceConversation["transcript"] = [];
+    for (const turn of conversation.transcript) {
+      const text = turn.message?.trim();
+      if (text === undefined || text === "") continue;
+      const role: "advisor" | "persona" = turn.role === "user" ? "advisor" : "persona";
+      const prev = transcript[transcript.length - 1];
+      if (
+        prev &&
+        prev.role === role &&
+        prev.text.toLowerCase() === text.toLowerCase() &&
+        Math.abs((turn.timeInCallSecs ?? 0) - prev.at) <= 2
+      ) {
+        continue;
+      }
+      transcript.push({ role, text, at: turn.timeInCallSecs });
+    }
+
     const body: VoiceConversation = {
       status: conversation.status,
-      transcript: conversation.transcript.flatMap((turn) => {
-        const text = turn.message?.trim();
-        if (text === undefined || text === "") return [];
-        return [{ role: turn.role === "user" ? "advisor" : "persona", text, at: turn.timeInCallSecs }];
-      }),
+      transcript,
       analysis: trimAnalysis(conversation.analysis),
     };
     return Response.json(body, { headers: { "Cache-Control": "no-store" } });

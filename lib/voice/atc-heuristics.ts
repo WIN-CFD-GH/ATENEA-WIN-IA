@@ -81,10 +81,10 @@ const MISSED_TIP: Record<AtcCriterionId, string> = {
 };
 
 const PARTIAL_TIP: Record<AtcCriterionId, string> = {
-  greeting: "Buen saludo. Asegúrate de incluir marca WIN, tu nombre y apellido, preguntar el nombre del cliente y usarlo al menos 3 veces.",
+  greeting: "Buen saludo. Recuerda iniciar el saludo dentro de los primeros 4 s (sin importar su duración total), incluir marca WIN, nombre y apellido, preguntar el nombre del cliente y usarlo.",
   empathy: "Buena disposición. Refuerza frases de empatía sin inducir a reclamo o baja.",
   professionalism: "Buen tono. Evita muletillas y verifica no contradecirte.",
-  hold_times: "Bien manejado. Recuerda justificar toda espera antes de mutear y no superar los 60 segundos.",
+  hold_times: "Bien manejado. Comunica y justifica cada espera antes de validar, y agradece al retomar. Una espera necesaria y bien gestionada menor a 60 s es correcta.",
   identification: "Buen sondeo. Parafrasea cuando la consulta sea extensa para confirmar entendimiento.",
   validation: "Validación iniciada. Completa las preguntas obligatorias o el token de 6 dígitos según la gestión.",
   knowledge_speech: "Bien explicado. Confirma plazos/SLA exactos y entrega el código de solicitud CRM.",

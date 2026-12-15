@@ -108,6 +108,7 @@ export function evaluationFromAtcAnalysis(
 export async function requestAtcEvaluation(
   turns: readonly VoiceTurn[],
   scenarioId: string,
+  greetingStartSec?: number | null,
 ): Promise<{ ok: true; evaluation: AtcTranscriptEvaluation } | { ok: false; message: string }> {
   try {
     const response = await fetch("/api/evaluate/atc", {
@@ -115,7 +116,12 @@ export async function requestAtcEvaluation(
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         turns: turns.map((t) => ({ role: t.role === "advisor" ? "advisor" : "customer", text: t.text })),
-        context: { scenarioId },
+        context: {
+          scenarioId,
+          ...(typeof greetingStartSec === "number" && Number.isFinite(greetingStartSec)
+            ? { greetingStartSec }
+            : {}),
+        },
       }),
     });
     if (!response.ok) return { ok: false, message: `HTTP ${response.status}` };

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 
 import { AdminUsersTabs } from "@/components/admin/admin-users-tabs";
 import { ExamAssignmentManager } from "@/components/admin/exam-assignment-manager";
-import { UserAcademyManager } from "@/components/admin/user-academy-manager";
+import { UsersManager } from "@/components/admin/users-manager";
 import { RoleGuard } from "@/components/auth/role-guard";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -11,6 +11,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { TABLE } from "@/components/ui/table";
 import { PERMISSION_MATRIX_ROWS, ROLE_LIST } from "@/lib/auth/roles";
 import { cn } from "@/lib/utils";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Usuarios, Prácticas y Evaluaciones · Administrador",
@@ -39,7 +41,7 @@ export default function AdminUsuariosPage() {
       />
 
       <AdminUsersTabs
-        usersPanel={<UserAcademyManager />}
+        usersPanel={<UsersManager />}
         examsPanel={<ExamAssignmentManager />}
         permissionsPanel={
           <div className="flex flex-col gap-xl">

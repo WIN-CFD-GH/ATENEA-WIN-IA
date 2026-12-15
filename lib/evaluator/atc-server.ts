@@ -16,18 +16,33 @@ const MAX_OUTPUT_TOKENS = 4_000;
 
 const ATC_OUTCOMES: readonly AtcOutcome[] = ["resolved", "transferred", "unresolved"];
 
-function buildSystemPrompt(scenarioId: string, scenarioTitle: string, customerName: string): string {
+function buildSystemPrompt(
+  scenarioId: string,
+  scenarioTitle: string,
+  customerName: string,
+  greetingStartSec?: number | null,
+): string {
   const rubricSection = ATC_RUBRIC.map(
     (c) => `- ${c.id} · ${c.label} (peso ${c.weight}%): ${c.description} Qué buscar: ${c.lookFor.join("; ")}.`,
   ).join("\n");
   const manuals = loadAtcProcessManuals(scenarioId);
   const crossManual = loadAtcCrossSellingManual();
+  const greetingMeasurementNote =
+    typeof greetingStartSec === "number" && Number.isFinite(greetingStartSec)
+      ? `- Dato medido en vivo: el asesor INICIÓ su saludo a los ${greetingStartSec.toFixed(1)} s desde que se estableció la llamada (${greetingStartSec <= 4 ? "DENTRO del margen de 4 s — NO penalices por tiempo de saludo" : "fuera del margen de 4 s para iniciar el saludo"}).`
+      : "- Si no se reporta tiempo exacto de inicio de saludo en vivo, NO asumas ni inventes retraso en el inicio del saludo; evalúa únicamente el protocolo y la personalización observables en la transcripción.";
 
   return [
     "Eres el auditor de calidad de Atención al Cliente (ATC) de WIN Internet (Perú, fibra óptica FTTH).",
     `Evalúas una práctica de llamada entrante (inbound) donde el cliente (${customerName}) llamó por «${scenarioTitle}» con hostilidad progresiva (Nivel 1 a 5).`,
     `Aplica la rúbrica oficial «${ATC_RUBRIC_NAME}» cruzándola estrictamente con los pasos obligatorios del manual de esta casuística:`,
     rubricSection,
+    "",
+    "Reglas obligatorias de precisión evaluativa (RFC-0055):",
+    "- Criterio `greeting` (Saludo): los 4 segundos corresponden únicamente al tiempo máximo para INICIAR el saludo desde que conecta la llamada. NO penalices si el saludo completo dura más de 4 segundos mientras haya iniciado dentro de los primeros 4 segundos.",
+    greetingMeasurementNote,
+    "- Criterio `hold_times` (Tiempos de espera y fluidez): diferencia entre una espera necesaria y correctamente comunicada (avisa antes de validar, indica motivo y agradece al retomar) y una espera injustificada o silencio abrupto. NO penalices automáticamente por una espera inferior a 60 segundos (si el asesor valida en menos tiempo gestionándola bien, es correcto). La recomendación formativa de considerar ~1 minuto para verificaciones en asesores nuevos NO es una regla obligatoria de penalización.",
+    "- Precisión de transcripciones: NUNCA inventes ni reconstruyas contenido que no pueda verificarse en la transcripción. Si un segmento luce cortado, fragmentado, repetido, incompleto o afectado por ruido ambiental/ASR (baja confianza), considéralo no verificable y NO apliques penalizaciones automáticas basadas únicamente en ese segmento.",
     "",
     "Reglas de cruce Proceso × Pauta de Calidad:",
     "- Si el asesor omite pasos obligatorios del manual de la casuística (saludo 3 pasos, validación Titular/Tercero, token 6 dígitos, descartes técnicos, plazos/SLA, códigos CRM/SAR o cierre/encuesta), DEBE perder puntaje en los criterios correspondientes (`validation`, `knowledge_speech`, `identification`, `closing_survey`).",
@@ -109,7 +124,15 @@ export async function evaluateAtcTranscript(request: AtcEvaluationRequest): Prom
         temperature: 0.2,
         max_tokens: MAX_OUTPUT_TOKENS,
         messages: [
-          { role: "system", content: buildSystemPrompt(request.context.scenarioId, request.context.scenarioTitle, request.context.customerName) },
+          {
+            role: "system",
+            content: buildSystemPrompt(
+              request.context.scenarioId,
+              request.context.scenarioTitle,
+              request.context.customerName,
+              request.context.greetingStartSec,
+            ),
+          },
           { role: "user", content: `Transcripción:\n<transcripcion>\n${transcript}\n</transcripcion>` },
         ],
         response_format: {
