@@ -151,3 +151,14 @@
   - *Reglas locales:* `lib/coach/select.ts`, `lib/coach/atc-select.ts`, `lib/voice/atc-heuristics.ts` (`detectAtcCriteria`), `lib/domain/coaching.ts` (`assignPractice`).
   - *IA externa (`OPENAI_API_KEY`):* `lib/coach/server.ts`, `lib/coach/atc-server.ts`, `lib/coach/line.ts` (`gpt-6-luna`, timeout `4 s`).
   - *Supabase:* **0 consultas actuales** en `/api/coach*` y `/coaching` (usan `lib/mock/*`).
+
+
+### RFC-0057 — CIERRE DE PRIORIDADES PARCIALES (TAREA 1: CORRECCIONES CRÍTICAS)
+- **Fecha:** 2026-12-16
+- **Prioridad:** Crítica
+- **Estado de Tarea 1:** `Completada y validada` *(pendiente confirmación del usuario para iniciar Tarea 2)*
+- **Correcciones realizadas:**
+  - **Vista Asesor:** corrección de errores TS y eliminación de estado demo (`app/api/sessions/route.ts`, `app/entrenador/reportes/[sessionId]/page.tsx`, `app/entrenador-atc/reportes/[sessionId]/page.tsx`, `app/mi-ruta/page.tsx`, `app/mis-certificaciones/page.tsx`, `app/mis-reportes/page.tsx`, `components/learning/mis-practicas-view.tsx`, `app/evaluaciones/page.tsx` conectado a `exam_assignments`).
+  - **Vista Supervisor:** nuevo `lib/supervisor/team-data.ts` y migración de `app/supervisor/equipo/page.tsx`, `app/supervisor/ranking/page.tsx`, `app/supervisor/asignaciones/page.tsx`, `app/coaching/page.tsx`, `app/coaching/[advisorId]/page.tsx` a datos reales de Supabase (`users`, `teams`, `practice_sessions`) filtrando por `supervisor_auth_user_id`, `team_id` y academia.
+  - **Vista Administrador:** `app/admin/conocimiento/page.tsx` (`knowledge_documents`), `app/admin/integraciones/page.tsx` (estado real de variables de entorno sin exponer secretos) y `app/admin/certificaciones/page.tsx` (`certifications` reales).
+- **Validaciones:** `pnpm typecheck` (`exit 0`), `pnpm build` (`exit 0`, 65/65 páginas), `eslint` (`0` errores/advertencias en los 17 archivos modificados).

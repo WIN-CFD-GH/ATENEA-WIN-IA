@@ -6,9 +6,12 @@ import { notFound } from "next/navigation";
 import { AtcVoiceReport } from "@/components/trainer/atc-voice-report";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/ui/page-header";
-import { getAtcPracticeSessionById, getAtcScenarioById } from "@/lib/data/repository";
-import { ATC_RUBRIC_NAME } from "@/lib/domain/atc-rubric";
-import { ATC_PRACTICE_SESSIONS } from "@/lib/mock/atc-trainer";
+import { ATC_RUBRIC_NAME, type AtcCriterionScore } from "@/lib/domain/atc-rubric";
+import type { AtcOutcome, AtcPracticeSession } from "@/lib/domain/atc-trainer";
+import type { Improvement, PracticeTurn } from "@/lib/domain/trainer";
+import { ATC_PRACTICE_SESSIONS, ATC_SCENARIO_BY_ID, ATC_SESSION_BY_ID } from "@/lib/mock/atc-trainer";
+import { supabaseAdminConfigured, supabaseConfigured } from "@/lib/supabase/env";
+import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
 import { atcImprovementsFrom } from "@/lib/voice/atc-report";
 
 type Params = { params: Promise<{ sessionId: string }> };
@@ -24,12 +27,52 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return { title: `Reporte ATC ${sessionId}` };
 }
 
+function normalizeAtcOutcome(value: unknown): AtcOutcome {
+  if (value === "resolved" || value === "transferred" || value === "unresolved") {
+    return value;
+  }
+  return "unresolved";
+}
+
+async function loadAtcPracticeSession(sessionId: string): Promise<AtcPracticeSession | null> {
+  if (supabaseConfigured() || supabaseAdminConfigured()) {
+    try {
+      const supabase = supabaseAdminConfigured()
+        ? createSupabaseAdminClient()
+        : await createSupabaseServerClient();
+      const { data } = await supabase
+        .from("practice_sessions")
+        .select("*")
+        .eq("id", sessionId)
+        .maybeSingle();
+
+      if (data) {
+        return {
+          id: String(data.id),
+          scenarioId: typeof data.scenario_id === "string" ? data.scenario_id : "",
+          advisorId: typeof data.advisor_id === "string" ? data.advisor_id : "adv-01",
+          dateLabel: typeof data.date_label === "string" ? data.date_label : "",
+          durationSec: typeof data.duration_sec === "number" ? data.duration_sec : 0,
+          outcome: normalizeAtcOutcome(data.outcome),
+          transcript: Array.isArray(data.transcripts) ? (data.transcripts as PracticeTurn[]) : [],
+          evaluation: Array.isArray(data.evaluation) ? (data.evaluation as AtcCriterionScore[]) : [],
+          improvements: Array.isArray(data.improvements) ? (data.improvements as Improvement[]) : [],
+        };
+      }
+    } catch {
+      // Fallback to static catalog when Supabase lookup is unavailable.
+    }
+  }
+
+  return ATC_SESSION_BY_ID[sessionId] ?? null;
+}
+
 export default async function AtcReportPage({ params }: Params) {
   const { sessionId } = await params;
-  const session = await getAtcPracticeSessionById(sessionId);
+  const session = await loadAtcPracticeSession(sessionId);
   if (session === null) notFound();
 
-  const scenario = await getAtcScenarioById(session.scenarioId);
+  const scenario = ATC_SCENARIO_BY_ID[session.scenarioId] ?? null;
   if (scenario === null) notFound();
 
   return (

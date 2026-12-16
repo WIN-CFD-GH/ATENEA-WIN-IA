@@ -11,10 +11,19 @@ import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
-import { getAdvisorById, getPersonaById, getPracticeSessionById } from "@/lib/data/repository";
-import { PRACTICE_OUTCOME_LABELS } from "@/lib/domain/trainer";
+import {
+  PRACTICE_OUTCOME_LABELS,
+  type Improvement,
+  type PracticeOutcome,
+  type PracticeSession,
+  type PracticeTurn,
+} from "@/lib/domain/trainer";
+import type { CriterionScore } from "@/lib/domain/rubric";
 import { formatClock } from "@/lib/format";
-import { PRACTICE_SESSIONS } from "@/lib/mock/trainer";
+import { ADVISOR_BY_ID, ADVISORS } from "@/lib/mock/advisors";
+import { PERSONA_BY_ID, PRACTICE_SESSION_BY_ID, PRACTICE_SESSIONS } from "@/lib/mock/trainer";
+import { supabaseAdminConfigured, supabaseConfigured } from "@/lib/supabase/env";
+import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
 
 type Params = { params: Promise<{ sessionId: string }> };
 
@@ -29,14 +38,52 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return { title: `Reporte ${sessionId}` };
 }
 
+function normalizeOutcome(value: unknown): PracticeOutcome {
+  if (value === "accepted" || value === "rejected" || value === "follow-up") {
+    return value;
+  }
+  return "follow-up";
+}
+
+async function loadPracticeSession(sessionId: string): Promise<PracticeSession | null> {
+  if (supabaseConfigured() || supabaseAdminConfigured()) {
+    try {
+      const supabase = supabaseAdminConfigured()
+        ? createSupabaseAdminClient()
+        : await createSupabaseServerClient();
+      const { data } = await supabase
+        .from("practice_sessions")
+        .select("*")
+        .eq("id", sessionId)
+        .maybeSingle();
+
+      if (data) {
+        return {
+          id: String(data.id),
+          personaId: typeof data.persona_id === "string" ? data.persona_id : "",
+          advisorId: typeof data.advisor_id === "string" ? data.advisor_id : "adv-01",
+          dateLabel: typeof data.date_label === "string" ? data.date_label : "",
+          durationSec: typeof data.duration_sec === "number" ? data.duration_sec : 0,
+          outcome: normalizeOutcome(data.outcome),
+          evaluation: Array.isArray(data.evaluation) ? (data.evaluation as CriterionScore[]) : [],
+          improvements: Array.isArray(data.improvements) ? (data.improvements as Improvement[]) : [],
+          transcript: Array.isArray(data.transcripts) ? (data.transcripts as PracticeTurn[]) : [],
+        };
+      }
+    } catch {
+      // Fallback to static catalog when Supabase lookup is unavailable.
+    }
+  }
+
+  return PRACTICE_SESSION_BY_ID[sessionId] ?? null;
+}
+
 export default async function PracticeReportPage({ params }: Params) {
   const { sessionId } = await params;
-  const session = await getPracticeSessionById(sessionId);
+  const session = await loadPracticeSession(sessionId);
   if (session === null) notFound();
-  const [persona, advisor] = await Promise.all([
-    getPersonaById(session.personaId),
-    getAdvisorById(session.advisorId),
-  ]);
+  const persona = PERSONA_BY_ID[session.personaId] ?? null;
+  const advisor = ADVISOR_BY_ID[session.advisorId] ?? ADVISORS[0] ?? null;
   if (persona === null || advisor === null) notFound();
 
   return (

@@ -2,19 +2,12 @@
 
 import { Drama } from "lucide-react";
 
-import { useRole } from "@/components/auth/role-context";
-import {
-  AcademyFilter,
-  useAccessibleAcademies,
-} from "@/components/shared/academy-filter";
-import {
-  ScenarioSelector,
-  type SimulationScenarioItem,
-} from "@/components/trainer/scenario-selector";
+import { RoleGuard } from "@/components/auth/role-guard";
+import { AcademyFilterBar, useAcademyFilter } from "@/components/learning/academy-filter-bar";
+import { ScenarioSelector, type SimulationScenarioItem } from "@/components/trainer/scenario-selector";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
-import { ACADEMY_LABELS, getAcademyRoute } from "@/lib/auth/academies";
 
 export function MisPracticasView({
   commercialScenarios,
@@ -23,45 +16,37 @@ export function MisPracticasView({
   commercialScenarios: readonly SimulationScenarioItem[];
   atcScenarios: readonly SimulationScenarioItem[];
 }) {
-  const { academiaPrincipal } = useRole();
-  const {
-    accessibleAcademies,
-    selectedAcademy,
-    setSelectedAcademy,
-    matchesAcademy,
-  } = useAccessibleAcademies(["comercial", "atc"]);
-
-  const primaryAcademy = accessibleAcademies.includes(academiaPrincipal)
-    ? academiaPrincipal
-    : (accessibleAcademies[0] ?? "atc");
-  const primaryHref = getAcademyRoute(primaryAcademy);
-  const primaryLabel = ACADEMY_LABELS[primaryAcademy];
+  const filter = useAcademyFilter();
+  const showCommercial = filter.matchesAcademy("comercial");
+  const showAtc = filter.matchesAcademy("atc");
+  const primaryHref = filter.primaryAcademy === "atc" ? "/entrenador-atc" : "/entrenador";
+  const primaryLabel = filter.primaryAcademy === "atc" ? "Ver todos en ATC" : "Ver todos en Comercial";
 
   return (
-    <>
+    <RoleGuard permission="view:mis-practicas">
       <PageHeader
         eyebrow="Mi Capacitación · Asesor"
         title="Mis Prácticas"
-        description="Elige el escenario de tu academia habilitada que deseas practicar."
+        description="Elige el escenario disponible de tu academia para practicar."
         meta={<Badge tone="ready">Solo capacitación</Badge>}
         actions={
-          <ButtonLink href={primaryHref} icon={<Drama aria-hidden="true" className="size-4" />}>
-            Ver todos en {primaryLabel}
-          </ButtonLink>
+          <div className="flex flex-wrap items-center gap-sm">
+            <AcademyFilterBar
+              selected={filter.selected}
+              onSelect={filter.setSelected}
+              enabledAcademies={filter.enabledAcademies}
+              showAllOption={filter.role === "administrador" || filter.enabledAcademies.length > 1}
+            />
+            <ButtonLink href={primaryHref} icon={<Drama aria-hidden="true" className="size-4" />}>
+              {primaryLabel}
+            </ButtonLink>
+          </div>
         }
       />
 
-      <AcademyFilter
-        academies={accessibleAcademies}
-        value={selectedAcademy}
-        onChange={setSelectedAcademy}
-        className="mb-lg"
-      />
-
       <div className="flex flex-col gap-2xl">
-        {matchesAcademy("comercial") ? (
+        {showCommercial ? (
           <ScenarioSelector
-            academy="comercial"
             eyebrow="Academia Comercial"
             title="Escenarios Comerciales recomendados"
             description="Elige un caso de venta para entrenar manejo de objeciones, oferta y cierre."
@@ -69,9 +54,8 @@ export function MisPracticasView({
           />
         ) : null}
 
-        {matchesAcademy("atc") ? (
+        {showAtc ? (
           <ScenarioSelector
-            academy="atc"
             eyebrow="Academia ATC"
             title="Escenarios ATC recomendados"
             description="Elige un caso de atención al cliente para entrenar validación, empatía y solución."
@@ -79,6 +63,6 @@ export function MisPracticasView({
           />
         ) : null}
       </div>
-    </>
+    </RoleGuard>
   );
 }

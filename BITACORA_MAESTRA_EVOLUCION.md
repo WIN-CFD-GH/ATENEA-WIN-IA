@@ -637,3 +637,13 @@
   - Severidad 2: `/admin/conocimiento`, `/admin/integraciones`, `/admin/certificaciones` con datos estáticos.
 - **RFC-0056A — Auditoría del Coaching Actual (Primera tarea de P8):**
   - Inventario completo de endpoints (`/api/coach`, `/api/coach/atc`, `/api/coach/line`), motores por reglas (`select.ts`, `atc-select.ts`, `atc-heuristics.ts`, `assignPractice`), dependencia de `OPENAI_API_KEY` (`gpt-6-luna`), ausencia actual de lectura desde Supabase y brechas a resolver en las siguientes subtareas de **P8**.
+
+
+---
+
+## SECCIÓN 27: RFC-0057 — TAREA 1 (CORRECCIONES CRÍTICAS: ASESOR, SUPERVISOR Y ADMINISTRADOR)
+
+- **Fecha:** 2026-12-16
+- **Estado:** Tarea 1 completada y validada (esperando confirmación del usuario para iniciar Tarea 2)
+- **Alcance ejecutado:** corrección crítica de compilación y eliminación de estado demo en Vista Asesor, migración a Supabase real en Vista Supervisor (`lib/supervisor/team-data.ts` + 5 rutas) y conexión real en Vista Administrador (`conocimiento`, `integraciones`, `certificaciones`).
+- **Resultados de validación:** `pnpm typecheck` (`0` errores), `pnpm build` (`exit 0`, 65/65 páginas), `eslint` (`0` errores/advertencias en los archivos modificados).
