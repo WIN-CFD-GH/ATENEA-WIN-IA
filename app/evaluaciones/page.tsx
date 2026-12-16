@@ -96,8 +96,8 @@ export default function EvaluacionesPage() {
         query = query
           .or(`auth_user_id.eq.${userId},advisor_id.eq.${userId}`)
           .eq("status", "pending");
-      } else if (role === "supervisor" && enabledAcademies.length > 0) {
-        query = query.in("academy", [...enabledAcademies]);
+      } else if (role === "supervisor" && academiasHabilitadas.length > 0) {
+        query = query.in("academy", [...academiasHabilitadas]);
       }
 
       const { data, error } = await query;
@@ -152,9 +152,9 @@ export default function EvaluacionesPage() {
     return () => {
       active = false;
     };
-  }, [enabledAcademies, isStaff, queryKey, role, userId]);
+  }, [academiasHabilitadas, isStaff, queryKey, role, userId]);
 
-  const loading = authLoading || (queryKey !== null && result?.key !== queryKey);
+  const loading = queryKey !== null && result?.key !== queryKey;
   const exams = queryKey !== null && result?.key === queryKey ? result.exams : [];
   const loadError = queryKey !== null && result?.key === queryKey ? result.error : null;
   const visibleExams = exams.filter((exam) => filter.matchesAcademy(exam.academy));
