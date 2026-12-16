@@ -69,12 +69,12 @@ type LoadResult = {
 };
 
 export default function EvaluacionesPage() {
-  const { role, userId, authLoading, enabledAcademies } = useRole();
+  const { role, userId, academiasHabilitadas } = useRole();
   const filter = useAcademyFilter();
   const isStaff = role === "supervisor" || role === "administrador";
 
-  const canQuery = !authLoading && supabaseConfigured() && Boolean(userId);
-  const queryKey = canQuery ? `${userId}:${role}:${enabledAcademies.join(",")}` : null;
+  const canQuery = supabaseConfigured() && Boolean(userId);
+  const queryKey = canQuery ? `${userId}:${role}:${academiasHabilitadas.join(",")}` : null;
   const [result, setResult] = useState<LoadResult | null>(null);
 
   useEffect(() => {

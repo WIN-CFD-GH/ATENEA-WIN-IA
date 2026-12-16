@@ -4,12 +4,15 @@ import { useState } from "react";
 
 import { useRole } from "@/components/auth/role-context";
 import { Badge } from "@/components/ui/badge";
+import { fromDbAcademySlug } from "@/lib/admin/users-types";
 import type { AcademySlug } from "@/lib/domain/academies";
 import { ACADEMY_LABEL_BY_ID } from "@/lib/domain/admin-scenarios";
 import { cn } from "@/lib/utils";
 
 export function useAcademyFilter() {
-  const { role, primaryAcademy, enabledAcademies } = useRole();
+  const { role, academiaPrincipal, academiasHabilitadas } = useRole();
+  const primaryAcademy: AcademySlug = fromDbAcademySlug(academiaPrincipal);
+  const enabledAcademies: AcademySlug[] = academiasHabilitadas.map(fromDbAcademySlug);
   const [selected, setSelected] = useState<AcademySlug | "all" | null>(null);
 
   const effectiveFilter: AcademySlug | "all" =
