@@ -1,5 +1,7 @@
 import { requireAdminDatabaseAccess } from "@/lib/admin/users-auth";
 import { normalizeAcademySlug } from "@/lib/domain/academies";
+import { supabaseConfigured } from "@/lib/supabase/env";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type {
   CertificationAuditRow,
   CertificationRecordView,
@@ -8,8 +10,28 @@ import type {
 
 export const dynamic = "force-dynamic";
 
+async function requireStrictAdminSession(request: Request) {
+  if (supabaseConfigured()) {
+    const serverClient = await createSupabaseServerClient();
+    const {
+      data: { user },
+      error,
+    } = await serverClient.auth.getUser();
+    if (error || !user) {
+      return {
+        ok: false as const,
+        response: Response.json(
+          { error: "No autenticado." },
+          { status: 401, headers: { "Cache-Control": "no-store" } },
+        ),
+      };
+    }
+  }
+  return requireAdminDatabaseAccess(request);
+}
+
 export async function GET(request: Request): Promise<Response> {
-  const auth = await requireAdminDatabaseAccess(request);
+  const auth = await requireStrictAdminSession(request);
   if (!auth.ok) return auth.response;
 
   const { searchParams } = new URL(request.url);
@@ -81,7 +103,7 @@ export async function GET(request: Request): Promise<Response> {
 }
 
 export async function POST(request: Request): Promise<Response> {
-  const auth = await requireAdminDatabaseAccess(request);
+  const auth = await requireStrictAdminSession(request);
   if (!auth.ok) return auth.response;
 
   let body: Record<string, unknown>;
@@ -189,7 +211,7 @@ export async function POST(request: Request): Promise<Response> {
 }
 
 export async function PATCH(request: Request): Promise<Response> {
-  const auth = await requireAdminDatabaseAccess(request);
+  const auth = await requireStrictAdminSession(request);
   if (!auth.ok) return auth.response;
 
   let body: Record<string, unknown>;
