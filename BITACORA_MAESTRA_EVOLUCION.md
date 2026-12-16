@@ -618,3 +618,22 @@
 - **Resultado final:** Trazabilidad, seguridad RLS y gestión de academias operativas en Supabase, GitHub y Vercel.
 
 
+
+
+---
+
+## SECCIÓN 26: RFC-0056 Y RFC-0056A — AUDITORÍA DEL ROADMAP, HEURÍSTICA Y COACHING ACTUAL
+
+- **Fecha:** 2026-12-16
+- **Prioridad:** Crítica
+- **Estado:** Completado (`RFC-0056` + `RFC-0056A`)
+- **Resumen de auditoría de prioridades (evidencia en código, RLS y Supabase `whvmambtokpdfjsasrjc`):**
+  - `COMPLETADA`: **P1** (Perfiles y roles), **P5** (Constructor de Escenarios — con deuda de migración JSON→Supabase), **P6** (Personas IA — con deuda de migración JSON→Supabase).
+  - `PARCIAL`: **P2** (Academias), **P3** (Rutas de aprendizaje: `4` rutas, `0` asignaciones), **P4** (Certificaciones: `0` registros reales), **P7** (Modo Examen: `0` asignaciones en BD), **P8** (Coaching Contextual — siguiente prioridad activa), **P10** (Conocimiento + RAG: `59` documentos, sin vectorización RAG).
+  - `PENDIENTE`: **P9** (Dashboard Ejecutivo), **P11** (Simulador Multicanal), **P12** (Plan de Carrera).
+- **Hallazgos heurísticos prioritarios (Jakob Nielsen):**
+  - Severidad 4: vistas de Supervisor (`/supervisor/*` y `/coaching`) leen `lib/mock/advisors.ts` en vez de `practice_sessions` reales de su equipo en Supabase.
+  - Severidad 3: `/evaluaciones` local usa estado demo; coach en vivo sin fallback por reglas locales si falla OpenAI.
+  - Severidad 2: `/admin/conocimiento`, `/admin/integraciones`, `/admin/certificaciones` con datos estáticos.
+- **RFC-0056A — Auditoría del Coaching Actual (Primera tarea de P8):**
+  - Inventario completo de endpoints (`/api/coach`, `/api/coach/atc`, `/api/coach/line`), motores por reglas (`select.ts`, `atc-select.ts`, `atc-heuristics.ts`, `assignPractice`), dependencia de `OPENAI_API_KEY` (`gpt-6-luna`), ausencia actual de lectura desde Supabase y brechas a resolver en las siguientes subtareas de **P8**.

@@ -127,3 +127,27 @@
   - `app/api/sessions/route.ts` (autenticación obligatoria y aislamiento por asesor/equipo/academia)
   - `app/api/admin/users/route.ts`, `components/admin/user-academy-manager.tsx`, `app/admin/usuarios/page.tsx` (gestión de academias e historial de modificaciones para Administrador)
 - **Resultado final:** 40 cuentas corporativas verificadas sin duplicados, trazabilidad completa de prácticas y auditoría de academias en Supabase.
+
+
+### RFC-0056 — AUDITORÍA DE PRIORIDADES Y CONTINUIDAD DEL ROADMAP
+- **Fecha:** 2026-12-16
+- **Prioridad:** Crítica
+- **Estado:** `Completado`
+- **Auditoría real de las 12 prioridades (código + RLS + Supabase `whvmambtokpdfjsasrjc`):**
+  - `P1` Separación de perfiles y roles: **COMPLETADA** (`48` usuarios: `8` Admin, `40` Asesor, `0` Supervisor creados aún; Auth y RLS activos).
+  - `P2` Academias corporativas: **PARCIAL** (Comercial y ATC operativos; Fidelizaciones, Reclamos y AT solo estructura).
+  - `P3` Rutas de aprendizaje: **PARCIAL** (`learning_paths=4`, `learning_path_assignments=0`; vistas con datos mock).
+  - `P4` Certificaciones automáticas: **PARCIAL** (`certifications=0`; emisión automática y reemplazo de mock pendiente).
+  - `P5` Administrador / Constructor de Escenarios: **COMPLETADA** *(persistencia JSON local; `scenarios=10` en Supabase pendiente de enlazar al repositorio)*.
+  - `P6` Personas IA dinámicas: **COMPLETADA** *(persistencia JSON local; `personas=5` en Supabase pendiente de enlazar al repositorio)*.
+  - `P7` Modo Examen: **PARCIAL** (`exam_assignments=0`; `/evaluaciones` local aún usa estado demo en memoria; `ExamAssignmentManager` ya existe en `ATENEA-WIN-IA`).
+  - `P8` Coaching Contextual: **PARCIAL** (**Siguiente prioridad activa** — iniciada con `RFC-0056A`).
+  - `P9` Dashboard Ejecutivo: **PENDIENTE** (solo `/llamadas/insights` sobre `public.calls`).
+  - `P10` Centro de Conocimiento WIN + RAG: **PARCIAL** (`knowledge_documents=59`; sin embeddings/RAG ni vista conectada a BD).
+  - `P11` Simulador Multicanal: **PENDIENTE** (solo canal Voz activo).
+  - `P12` Plan de Carrera: **PENDIENTE** (depende de `P3`, `P4`, `P9`).
+- **Primera tarea ejecutada — `RFC-0056A` (Auditoría del Coaching Actual):**
+  - *Funciona:* `/api/coach`, `/api/coach/atc`, `/api/coach/line`, `useLiveCoach`, `CoachPanel`, `AtcCoachPanel`, `AtcLiveChecklist`, degradación controlada (`configured: false`) y ocultamiento en Modo Examen.
+  - *Reglas locales:* `lib/coach/select.ts`, `lib/coach/atc-select.ts`, `lib/voice/atc-heuristics.ts` (`detectAtcCriteria`), `lib/domain/coaching.ts` (`assignPractice`).
+  - *IA externa (`OPENAI_API_KEY`):* `lib/coach/server.ts`, `lib/coach/atc-server.ts`, `lib/coach/line.ts` (`gpt-6-luna`, timeout `4 s`).
+  - *Supabase:* **0 consultas actuales** en `/api/coach*` y `/coaching` (usan `lib/mock/*`).
