@@ -5,7 +5,7 @@ export type AcademyId =
   | "atc"
   | "fidelizaciones"
   | "reclamos"
-  | "at";
+  | "atencion-tecnologica";
 
 export const DEFAULT_ACADEMY: AcademyId = "atc";
 
@@ -14,7 +14,7 @@ export const ACADEMY_IDS: readonly AcademyId[] = [
   "atc",
   "fidelizaciones",
   "reclamos",
-  "at",
+  "atencion-tecnologica",
 ];
 
 export const ACADEMY_LABELS: Record<AcademyId, string> = {
@@ -22,7 +22,7 @@ export const ACADEMY_LABELS: Record<AcademyId, string> = {
   atc: "ATC",
   fidelizaciones: "Fidelizaciones",
   reclamos: "Reclamos",
-  at: "Atención Tecnológica",
+  "atencion-tecnologica": "Atención Tecnológica",
 };
 
 export type ExamAssignmentStatus =
@@ -55,13 +55,14 @@ export function isValidAcademy(value: unknown): value is AcademyId {
     value === "atc" ||
     value === "fidelizaciones" ||
     value === "reclamos" ||
-    value === "at"
+    value === "atencion-tecnologica"
   );
 }
 
 export function normalizeAcademy(value: unknown): AcademyId {
   if (typeof value === "string") {
     const normalized = value.trim().toLowerCase();
+    if (normalized === "at") return "atencion-tecnologica";
     if (isValidAcademy(normalized)) {
       return normalized;
     }
@@ -80,7 +81,9 @@ export function normalizeAcademiesList(
   for (const item of value) {
     if (typeof item === "string") {
       const normalized = item.trim().toLowerCase();
-      if (isValidAcademy(normalized)) {
+      if (normalized === "at") {
+        seen.add("atencion-tecnologica");
+      } else if (isValidAcademy(normalized)) {
         seen.add(normalized);
       }
     }
