@@ -224,7 +224,7 @@ export const VALID_ACADEMY_SLUGS: readonly AcademySlug[] = [
   "atencion-tecnologica",
 ];
 
-/** Normalizes DB academy slug (`at` <-> `atencion-tecnologica`) for UI display. */
+/** Normalizes DB academy slug (incl. legacy 'at' -> 'atencion-tecnologica') for UI display. */
 export function fromDbAcademySlug(value: unknown): AcademySlug {
   if (value === "comercial") return "comercial";
   if (value === "atc") return "atc";
@@ -234,9 +234,9 @@ export function fromDbAcademySlug(value: unknown): AcademySlug {
   return "atc";
 }
 
-/** Converts UI academy slug to DB constraint slug (`atencion-tecnologica` -> `at`). */
+/** Returns canonical DB academy slug ('atencion-tecnologica' as single identifier). */
 export function toDbAcademySlug(value: AcademySlug): string {
-  return value === "atencion-tecnologica" ? "at" : value;
+  return value;
 }
 
 export const OUTCOME_LABEL_MAP: Record<string, string> = {

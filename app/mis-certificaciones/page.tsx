@@ -10,7 +10,7 @@ import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { TABLE } from "@/components/ui/table";
-import type { AcademySlug } from "@/lib/domain/academies";
+import { normalizeAcademySlug } from "@/lib/domain/academies";
 import type { AcademyId, CertificationStatus } from "@/lib/domain/learning-paths";
 import { ADVISOR_CERTIFICATIONS } from "@/lib/mock/learning-paths";
 import { cn } from "@/lib/utils";
@@ -22,8 +22,8 @@ const STATUS_TONE: Record<CertificationStatus, BadgeTone> = {
   Vencida: "failed",
 };
 
-const toAcademySlug = (academy: AcademyId): AcademySlug =>
-  academy === "at" ? "atencion-tecnologica" : academy;
+const toAcademySlug = (academy: AcademyId) =>
+  normalizeAcademySlug(academy) ?? "atc";
 
 export default function MisCertificacionesPage() {
   const filter = useAcademyFilter();

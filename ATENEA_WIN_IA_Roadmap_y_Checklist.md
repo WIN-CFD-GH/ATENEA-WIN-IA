@@ -170,3 +170,11 @@
 - **Estado:** `Completada y validada`
 - **Errores corregidos:** `app/primer-ingreso/page.tsx:51` (`react-hooks/set-state-in-effect`), `components/auth/role-context.tsx:202` (`react-hooks/set-state-in-effect`), `components/auth/role-context.tsx:281` (`@next/next/no-location-assign-relative-destination`).
 - **Validaciones técnicas:** `pnpm lint` (`0` errores, `0` advertencias), `pnpm typecheck` (`0` errores), `pnpm build` (exitoso, `65/65` páginas).
+
+
+### RFC-0057-T2 — COMPLETAR ACADEMIAS CORPORATIVAS (PRIORIDAD 2)
+- **Fecha:** 2026-12-16
+- **Prioridad:** Alta
+- **Estado de Tarea 2:** `Completada y validada`
+- **Correcciones:** migración `20261216_rfc0057_t2_normalize_academy_slugs.sql`, catálogo oficial `CORPORATE_ACADEMIES` (5 academias), identificador único `atencion-tecnologica` (`normalizeAcademySlug`), estado `"Academia en preparación"` para Fidelizaciones, Reclamos y Atención Tecnológica en Inicio y `/admin/configuraciones`.
+- **Validaciones:** `pnpm lint` (`0` errores, `0` advertencias), `pnpm typecheck` (`0` errores), `pnpm build` (exitoso, `65/65` páginas).

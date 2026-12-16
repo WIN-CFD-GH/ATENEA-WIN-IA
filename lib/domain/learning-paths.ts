@@ -3,7 +3,9 @@
  * Diseñado para escalar a futuras academias (Fidelizaciones, Reclamos, Atención Tecnológica).
  */
 
-export type AcademyId = "comercial" | "atc" | "fidelizaciones" | "reclamos" | "at";
+import type { AcademySlug } from "@/lib/domain/academies";
+
+export type AcademyId = AcademySlug;
 
 export type PracticeMode = "training" | "exam";
 

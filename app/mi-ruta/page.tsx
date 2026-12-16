@@ -10,7 +10,7 @@ import { Card } from "@/components/ui/card";
 import { Meter } from "@/components/ui/meter";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
-import type { AcademySlug } from "@/lib/domain/academies";
+import { normalizeAcademySlug } from "@/lib/domain/academies";
 import {
   computeAcademyProgress,
   type AcademyId,
@@ -33,8 +33,8 @@ const MODULE_STATUS_UI: Record<
   pending: { label: "Pendiente", tone: "neutral", icon: Circle },
 };
 
-const toAcademySlug = (academy: AcademyId): AcademySlug =>
-  academy === "at" ? "atencion-tecnologica" : academy;
+const toAcademySlug = (academy: AcademyId) =>
+  normalizeAcademySlug(academy) ?? "atc";
 
 export default function MiRutaPage() {
   const filter = useAcademyFilter();
