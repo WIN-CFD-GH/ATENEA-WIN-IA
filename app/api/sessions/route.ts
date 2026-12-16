@@ -1,3 +1,4 @@
+import { evaluateAndIssueCertification } from "@/lib/certifications/engine";
 import { supabaseAdminConfigured, supabaseConfigured } from "@/lib/supabase/env";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -155,6 +156,7 @@ export async function POST(request: Request): Promise<Response> {
     mode,
     advisor_id: advisorId,
     user_id: userId,
+    auth_user_id: userId,
     team,
     persona_id: typeof payload.personaId === "string" ? payload.personaId : null,
     scenario_id: typeof payload.scenarioId === "string" ? payload.scenarioId : null,
@@ -187,8 +189,26 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ error: error.message, persisted: false }, { status: 500 });
   }
 
+  let certificationResult = null;
+  if (userId && mode === "exam" && overallScore !== null) {
+    try {
+      certificationResult = await evaluateAndIssueCertification({
+        authUserId: userId,
+        academy,
+        mode,
+        overallScore,
+        practiceSessionId: data.id,
+        examAssignmentId: typeof payload.examAssignmentId === "string" ? payload.examAssignmentId : null,
+        fallbackAdvisorId: advisorId,
+        fallbackTeam: team,
+      });
+    } catch {
+      certificationResult = null;
+    }
+  }
+
   return Response.json(
-    { session: data, id: data.id, persisted: true },
+    { session: data, id: data.id, persisted: true, certificationResult },
     { status: 201, headers: { "Cache-Control": "no-store" } },
   );
 }

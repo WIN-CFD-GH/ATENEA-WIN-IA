@@ -674,3 +674,23 @@
 - **Fecha:** 2026-12-16
 - **Estado:** Completada y validada (esperando confirmación del usuario para iniciar Tarea 4)
 - **Validaciones:** `pnpm lint` (`0` errores, `0` advertencias), `pnpm typecheck` (`0` errores), `pnpm build` (exitoso).
+
+- **Fecha:** 2026-12-16
+- **Estado:** COMPLETADA Y VALIDADA
+- **Tablas utilizadas:** `public.certifications`, `public.certification_rules`, `public.practice_sessions`, `public.exam_assignments`, `public.learning_paths`, `public.learning_path_assignments`, `public.advisor_identities`, `public.admin_audit_logs`.
+- **Reglas implementadas:**
+  - Modelo configurable por academia y nivel en `public.certification_rules` sin inventar notas mínimas (`min_score = NULL`, `is_approved = FALSE` en las 4 reglas sembradas hasta aprobación del Administrador).
+  - Motor servidor `evaluateAndIssueCertification()` (`lib/certifications/engine.ts`) conectado a `POST /api/sessions` para evaluaciones oficiales (`mode === "exam"`), validando identidad histórica (`advisor_identity_id` + snapshots), academia, regla aprobada, prevención de duplicados (`Aprobada`) y trazabilidad en `admin_audit_logs`.
+  - Vistas reales conectadas a Supabase: Asesor (`app/mis-certificaciones/page.tsx` + `/api/certifications/me`), Supervisor (`app/certificaciones/page.tsx` con alcance por equipo/academia) y Administrador (`app/admin/certificaciones/page.tsx` + `components/admin/certifications-manager.tsx` + `/api/admin/certificaciones` con anulación documentada y protección de puntajes históricos).
+- **Archivos modificados/creados:**
+  - `supabase/migrations/20261216_rfc0057_t4_certifications.sql`
+  - `lib/certifications/types.ts`
+  - `lib/certifications/engine.ts`
+  - `app/api/sessions/route.ts`
+  - `app/api/certifications/me/route.ts`
+  - `app/api/admin/certificaciones/route.ts`
+  - `app/mis-certificaciones/page.tsx`
+  - `app/certificaciones/page.tsx`
+  - `components/admin/certifications-manager.tsx`
+  - `app/admin/certificaciones/page.tsx`
+- **Pruebas:** `pnpm lint` (`0` errores, `0` advertencias), `pnpm typecheck` (`0` errores), `pnpm build` (exitoso).

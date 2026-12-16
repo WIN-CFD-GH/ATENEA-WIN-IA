@@ -187,3 +187,11 @@
 - **Tablas:** `learning_paths`, `learning_path_assignments` (`20261216_rfc0057_t3_learning_path_assignments.sql`), `users`, `teams`.
 - **Implementación:** `/api/admin/rutas`, `/api/admin/rutas/[id]`, `/api/learning-paths/me`, `lib/learning/paths-types.ts`, `/admin/rutas`, `/mi-ruta` y `/supervisor/rutas` conectados a Supabase real con cálculo de progreso verificado y segregación por academia.
 - **Validaciones:** `pnpm lint` (`0` errores, `0` advertencias), `pnpm typecheck` (`0` errores), `pnpm build` (exitoso, `63/63` páginas).
+
+
+### RFC-0057-T4 — Completar Prioridad 4 (Certificaciones Automáticas)
+- **Estado:** COMPLETADA Y VALIDADA (Prioridad 4).
+- **Migración Supabase:** `20261216_rfc0057_t4_certifications.sql` (`certification_rules` con `min_score NULL` e `is_approved FALSE` por defecto, ampliación de estados en `public.certifications` incluyendo `No aprobada` y `Anulada`, trazabilidad `rule_id`, `exam_assignment_id`, `learning_path_id`, `revoked_*`, RLS por `auth_user_id` y supervisor).
+- **Motor y APIs:** `lib/certifications/types.ts`, `lib/certifications/engine.ts` (`evaluateAndIssueCertification`), hook en `app/api/sessions/route.ts` (evaluaciones `mode === "exam"` con identidad histórica `advisor_identity_id`), `app/api/certifications/me/route.ts` y `app/api/admin/certificaciones/route.ts` (reglas oficiales + anulación documentada con auditoría en `admin_audit_logs`, sin alterar puntajes históricos).
+- **Vistas actualizadas (sin mock data):** `app/mis-certificaciones/page.tsx` (Asesor), `app/certificaciones/page.tsx` (Supervisor) y `components/admin/certifications-manager.tsx` + `app/admin/certificaciones/page.tsx` (Administrador).
+- **Validaciones:** `pnpm lint` (`0` errores, `0` advertencias), `pnpm typecheck` (`0` errores), `pnpm build` (exitoso, 62/62 páginas).
