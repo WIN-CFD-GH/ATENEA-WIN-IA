@@ -31,7 +31,7 @@ const FIRST_LOGIN_ACADEMIES: readonly { id: AcademyId; label: string }[] = [
   { id: "atc", label: "Atención al Cliente (ATC)" },
   { id: "fidelizaciones", label: "Fidelizaciones" },
   { id: "reclamos", label: "Reclamos" },
-  { id: "at", label: "Atención Tecnológica (AT)" },
+  { id: "atencion-tecnologica", label: "Atención Tecnológica (AT)" },
 ];
 
 const INITIAL_PROFILE: FirstLoginProfile = {

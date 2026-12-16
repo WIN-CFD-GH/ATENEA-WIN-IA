@@ -26,7 +26,7 @@ const EXAM_ACADEMIES: readonly { id: ExamAcademyOption; label: string }[] = [
   { id: "atc", label: "ATC" },
   { id: "fidelizaciones", label: "Fidelizaciones" },
   { id: "reclamos", label: "Reclamos" },
-  { id: "at", label: "Atención Tecnológica" },
+  { id: "atencion-tecnologica", label: "Atención Tecnológica" },
 ];
 
 const HOSTILITY_LEVELS: readonly { level: number; label: string }[] = [

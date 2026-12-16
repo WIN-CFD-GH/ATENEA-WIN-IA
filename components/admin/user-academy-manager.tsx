@@ -80,7 +80,7 @@ const ALL_ACADEMIES: readonly AcademyId[] = [
   "atc",
   "fidelizaciones",
   "reclamos",
-  "at",
+  "atencion-tecnologica",
 ];
 
 export function UserAcademyManager() {
