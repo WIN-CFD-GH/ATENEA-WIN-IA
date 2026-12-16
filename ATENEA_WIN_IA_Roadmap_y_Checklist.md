@@ -178,3 +178,12 @@
 - **Estado de Tarea 2:** `Completada y validada`
 - **Correcciones:** migración `20261216_rfc0057_t2_normalize_academy_slugs.sql`, catálogo oficial `CORPORATE_ACADEMIES` (5 academias), identificador único `atencion-tecnologica` (`normalizeAcademySlug`), estado `"Academia en preparación"` para Fidelizaciones, Reclamos y Atención Tecnológica en Inicio y `/admin/configuraciones`.
 - **Validaciones:** `pnpm lint` (`0` errores, `0` advertencias), `pnpm typecheck` (`0` errores), `pnpm build` (exitoso, `65/65` páginas).
+
+
+### RFC-0057-T3 — COMPLETAR RUTAS DE APRENDIZAJE (PRIORIDAD 3)
+- **Fecha:** 2026-12-16
+- **Prioridad:** Alta
+- **Estado de Prioridad 3:** `COMPLETADA`
+- **Tablas:** `learning_paths`, `learning_path_assignments` (`20261216_rfc0057_t3_learning_path_assignments.sql`), `users`, `teams`.
+- **Implementación:** `/api/admin/rutas`, `/api/admin/rutas/[id]`, `/api/learning-paths/me`, `lib/learning/paths-types.ts`, `/admin/rutas`, `/mi-ruta` y `/supervisor/rutas` conectados a Supabase real con cálculo de progreso verificado y segregación por academia.
+- **Validaciones:** `pnpm lint` (`0` errores, `0` advertencias), `pnpm typecheck` (`0` errores), `pnpm build` (exitoso, `63/63` páginas).
