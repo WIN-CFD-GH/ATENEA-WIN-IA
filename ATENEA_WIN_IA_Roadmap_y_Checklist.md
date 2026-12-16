@@ -162,3 +162,11 @@
   - **Vista Supervisor:** nuevo `lib/supervisor/team-data.ts` y migración de `app/supervisor/equipo/page.tsx`, `app/supervisor/ranking/page.tsx`, `app/supervisor/asignaciones/page.tsx`, `app/coaching/page.tsx`, `app/coaching/[advisorId]/page.tsx` a datos reales de Supabase (`users`, `teams`, `practice_sessions`) filtrando por `supervisor_auth_user_id`, `team_id` y academia.
   - **Vista Administrador:** `app/admin/conocimiento/page.tsx` (`knowledge_documents`), `app/admin/integraciones/page.tsx` (estado real de variables de entorno sin exponer secretos) y `app/admin/certificaciones/page.tsx` (`certifications` reales).
 - **Validaciones:** `pnpm typecheck` (`exit 0`), `pnpm build` (`exit 0`, 65/65 páginas), `eslint` (`0` errores/advertencias en los 17 archivos modificados).
+
+
+### RFC-0057-T1A — CORRECCIÓN DEFINITIVA DE ERRORES ESLINT
+- **Fecha:** 2026-12-16
+- **Prioridad:** Crítica
+- **Estado:** `Completada y validada`
+- **Errores corregidos:** `app/primer-ingreso/page.tsx:51` (`react-hooks/set-state-in-effect`), `components/auth/role-context.tsx:202` (`react-hooks/set-state-in-effect`), `components/auth/role-context.tsx:281` (`@next/next/no-location-assign-relative-destination`).
+- **Validaciones técnicas:** `pnpm lint` (`0` errores, `0` advertencias), `pnpm typecheck` (`0` errores), `pnpm build` (exitoso, `65/65` páginas).

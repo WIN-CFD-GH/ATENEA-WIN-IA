@@ -647,3 +647,12 @@
 - **Estado:** Tarea 1 completada y validada (esperando confirmación del usuario para iniciar Tarea 2)
 - **Alcance ejecutado:** corrección crítica de compilación y eliminación de estado demo en Vista Asesor, migración a Supabase real en Vista Supervisor (`lib/supervisor/team-data.ts` + 5 rutas) y conexión real en Vista Administrador (`conocimiento`, `integraciones`, `certificaciones`).
 - **Resultados de validación:** `pnpm typecheck` (`0` errores), `pnpm build` (`exit 0`, 65/65 páginas), `eslint` (`0` errores/advertencias en los archivos modificados).
+
+
+---
+
+## SECCIÓN 28: RFC-0057-T1A — CORRECCIÓN DEFINITIVA DE ERRORES ESLINT
+
+- **Fecha:** 2026-12-16
+- **Estado:** Completada y validada (cierre definitivo de Tarea 1 de RFC-0057)
+- **Resultados:** `pnpm lint` (`0` errores, `0` advertencias), `pnpm typecheck` (`0` errores), `pnpm build` (exitoso).
