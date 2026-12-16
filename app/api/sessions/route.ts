@@ -150,6 +150,79 @@ export async function POST(request: Request): Promise<Response> {
       ? payload.team.trim()
       : profileTeam;
 
+  const examAssignmentId =
+    typeof payload.examAssignmentId === "string" && payload.examAssignmentId.trim().length > 0
+      ? payload.examAssignmentId.trim()
+      : null;
+  const startedAt =
+    typeof payload.startedAt === "string" && payload.startedAt.trim().length > 0
+      ? payload.startedAt.trim()
+      : null;
+  const completedAt = new Date().toISOString();
+  const evaluatorModel =
+    typeof payload.evaluatorModel === "string" && payload.evaluatorModel.trim().length > 0
+      ? payload.evaluatorModel.trim()
+      : null;
+  const evaluatorProvider =
+    typeof payload.evaluatorProvider === "string" && payload.evaluatorProvider.trim().length > 0
+      ? payload.evaluatorProvider.trim()
+      : evaluatorModel?.startsWith("gpt")
+        ? "openai"
+        : null;
+
+  const writeClient = supabaseAdminConfigured()
+    ? createSupabaseAdminClient()
+    : await createSupabaseServerClient();
+
+  let advisorIdentityId: string | null = null;
+  let fullNameSnapshot: string | null = null;
+  let documentSnapshot: string | null = null;
+  let academySnapshot: string | null = null;
+  let resolvedExamAssignmentId: string | null = examAssignmentId;
+
+  if (userId) {
+    try {
+      const { data: identityRow } = await writeClient
+        .from("advisor_identities")
+        .select("id, nombres, apellidos, tipo_documento, numero_documento, academia_principal")
+        .eq("auth_user_id", userId)
+        .eq("status", "active")
+        .order("started_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (identityRow) {
+        advisorIdentityId = identityRow.id;
+        fullNameSnapshot = `${identityRow.nombres} ${identityRow.apellidos}`.trim();
+        documentSnapshot = identityRow.numero_documento
+          ? `${identityRow.tipo_documento}: ${identityRow.numero_documento}`
+          : null;
+        academySnapshot = identityRow.academia_principal;
+      }
+
+      if (mode === "exam" && !resolvedExamAssignmentId) {
+        const scenarioLookup = typeof payload.scenarioId === "string" ? payload.scenarioId : null;
+        let examQuery = writeClient
+          .from("exam_assignments")
+          .select("id")
+          .eq("auth_user_id", userId)
+          .eq("academy", academy)
+          .in("status", ["in_progress", "pending"])
+          .order("started_at", { ascending: false, nullsFirst: false })
+          .limit(1);
+        if (scenarioLookup) {
+          examQuery = examQuery.eq("scenario_id", scenarioLookup);
+        }
+        const { data: matchedExam } = await examQuery.maybeSingle();
+        if (matchedExam?.id) {
+          resolvedExamAssignmentId = matchedExam.id;
+        }
+      }
+    } catch {
+      // Non-blocking lookup
+    }
+  }
+
   const row = {
     id: sessionId,
     academy,
@@ -157,6 +230,15 @@ export async function POST(request: Request): Promise<Response> {
     advisor_id: advisorId,
     user_id: userId,
     auth_user_id: userId,
+    advisor_identity_id: advisorIdentityId,
+    advisor_full_name_snapshot: fullNameSnapshot,
+    advisor_document_snapshot: documentSnapshot,
+    advisor_academy_snapshot: academySnapshot,
+    exam_assignment_id: resolvedExamAssignmentId,
+    started_at: startedAt,
+    completed_at: completedAt,
+    evaluator_model: evaluatorModel,
+    evaluator_provider: evaluatorProvider,
     team,
     persona_id: typeof payload.personaId === "string" ? payload.personaId : null,
     scenario_id: typeof payload.scenarioId === "string" ? payload.scenarioId : null,
@@ -175,10 +257,6 @@ export async function POST(request: Request): Promise<Response> {
         : {},
   };
 
-  const writeClient = supabaseAdminConfigured()
-    ? createSupabaseAdminClient()
-    : await createSupabaseServerClient();
-
   const { data, error } = await writeClient
     .from("practice_sessions")
     .upsert(row, { onConflict: "id" })
@@ -187,6 +265,32 @@ export async function POST(request: Request): Promise<Response> {
 
   if (error) {
     return Response.json({ error: error.message, persisted: false }, { status: 500 });
+  }
+
+  if (mode === "exam" && resolvedExamAssignmentId) {
+    try {
+      await writeClient
+        .from("exam_assignments")
+        .update({
+          status: "completed",
+          completed_at: completedAt,
+          practice_session_id: data.id,
+          overall_score: overallScore,
+          gpt_model: evaluatorModel,
+          gpt_evaluation: {
+            evaluation: row.evaluation,
+            improvements: row.improvements,
+            coachingSummary: row.coaching_summary,
+            outcome,
+            evaluatorModel,
+            evaluatorProvider,
+          },
+          updated_at: completedAt,
+        })
+        .eq("id", resolvedExamAssignmentId);
+    } catch {
+      // Non-blocking exam assignment update
+    }
   }
 
   let certificationResult = null;
@@ -198,7 +302,7 @@ export async function POST(request: Request): Promise<Response> {
         mode,
         overallScore,
         practiceSessionId: data.id,
-        examAssignmentId: typeof payload.examAssignmentId === "string" ? payload.examAssignmentId : null,
+        examAssignmentId: resolvedExamAssignmentId,
         fallbackAdvisorId: advisorId,
         fallbackTeam: team,
       });

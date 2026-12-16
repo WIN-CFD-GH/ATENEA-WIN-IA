@@ -195,3 +195,12 @@
 - **Motor y APIs:** `lib/certifications/types.ts`, `lib/certifications/engine.ts` (`evaluateAndIssueCertification`), hook en `app/api/sessions/route.ts` (evaluaciones `mode === "exam"` con identidad histórica `advisor_identity_id`), `app/api/certifications/me/route.ts` y `app/api/admin/certificaciones/route.ts` (reglas oficiales + anulación documentada con auditoría en `admin_audit_logs`, sin alterar puntajes históricos).
 - **Vistas actualizadas (sin mock data):** `app/mis-certificaciones/page.tsx` (Asesor), `app/certificaciones/page.tsx` (Supervisor) y `components/admin/certifications-manager.tsx` + `app/admin/certificaciones/page.tsx` (Administrador).
 - **Validaciones:** `pnpm lint` (`0` errores, `0` advertencias), `pnpm typecheck` (`0` errores), `pnpm build` (exitoso, 62/62 páginas).
+
+
+### RFC-0057-T5 — Completar Prioridad 7 (Modo Examen e Integración GPT)
+- **Estado:** COMPLETADA Y VALIDADA (Prioridad 7).
+- **Migración Supabase:** `20261216_rfc0057_t5_exam_mode.sql` (ampliación de `public.exam_assignments` con `started_at`, `completed_at`, `practice_session_id`, `overall_score`, `gpt_evaluation`, `gpt_model`, `incident_reported`, `incident_reason`, `restart_authorized_*`, `cancelled_*`, índice único parcial anti-duplicados y RLS; vínculo en `public.practice_sessions`).
+- **Motor GPT y ponderación determinista:** `lib/evaluator/server.ts` y `lib/evaluator/atc-server.ts` integrados con OpenAI (`OPENAI_API_KEY`, modelo `gpt-4o-mini` por defecto vía SDK servidor, fallback OpenRouter) manteniendo el cálculo determinista de puntajes según las pautas oficiales.
+- **APIs y Simuladores:** `app/api/evaluaciones/me/route.ts`, `app/api/admin/evaluaciones/route.ts`, `app/api/sessions/route.ts`, `lib/trainer/exam-client.ts`, `components/trainer/voice-session.tsx` y `components/trainer/atc-voice-session.tsx` (sin coaching en vivo, sin reinicios libres, registro de incidencias técnicas y autorización administrativa).
+- **Vistas actualizadas:** `app/evaluaciones/page.tsx` (Asesor y Supervisor) y `components/admin/exams-manager.tsx` + `app/admin/evaluaciones/page.tsx` (Administrador).
+- **Validaciones:** `pnpm lint` (`0` errores, `0` advertencias), `pnpm typecheck` (`0` errores), `pnpm build` (exitoso, 62/62 páginas).

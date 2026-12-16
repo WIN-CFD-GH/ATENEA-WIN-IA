@@ -15,6 +15,11 @@ import type { CoachTurn } from "@/lib/coach/types";
 import { weightedScore, type ScoreMap } from "@/lib/domain/rubric";
 import type { Persona, PracticeTurn } from "@/lib/domain/trainer";
 import { formatClock } from "@/lib/format";
+import {
+  getExamAssignmentIdFromUrl,
+  markExamStarted,
+  persistPracticeSession,
+} from "@/lib/trainer/exam-client";
 import { cn } from "@/lib/utils";
 import { MAX_CALL_SECONDS } from "@/lib/voice/evaluation-fields";
 import { detectCriteria } from "@/lib/voice/heuristics";
@@ -194,9 +199,13 @@ function VoiceSessionInner({ persona, voiceReady, voiceLabel, advisors, defaultA
     ({ conversationId }: { conversationId: string }) => {
       if (conversationId !== "") conversationIdRef.current = conversationId;
       startedAtRef.current = Date.now();
+      const examId = getExamAssignmentIdFromUrl();
+      if (practiceMode === "exam" && examId) {
+        void markExamStarted(examId);
+      }
       go({ kind: "live" });
     },
-    [go],
+    [go, practiceMode],
   );
 
   const onDisconnect = useCallback(
@@ -251,6 +260,11 @@ function VoiceSessionInner({ persona, voiceReady, voiceLabel, advisors, defaultA
     transcriptEndRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [turns.length]);
 
+  const persistCtxRef = useRef({ advisorId, personaId: persona.id, practiceMode, coachingSummary });
+  useEffect(() => {
+    persistCtxRef.current = { advisorId, personaId: persona.id, practiceMode, coachingSummary };
+  }, [advisorId, persona.id, practiceMode, coachingSummary]);
+
   // After hanging up: the shared AI evaluator scores the captured transcript
   // first; if it is unavailable, poll the ElevenLabs analysis; last, the heuristic.
   useEffect(() => {
@@ -268,9 +282,37 @@ function VoiceSessionInner({ persona, voiceReady, voiceLabel, advisors, defaultA
       }
     }
 
-    const finish = (evaluation: PracticeEvaluation, transcript: readonly VoiceTurn[]) => {
+    const finish = (
+      evaluation: PracticeEvaluation,
+      transcript: readonly VoiceTurn[],
+      evaluatorModel?: string | null,
+    ) => {
       if (cancelled) return;
-      go({ kind: "report", evaluation, transcript: toPracticeTurns(transcript), durationSec: durationRef.current });
+      const practiceTurns = toPracticeTurns(transcript);
+      const examId = getExamAssignmentIdFromUrl();
+      const ctx = persistCtxRef.current;
+      void persistPracticeSession({
+        id: crypto.randomUUID(),
+        academy: "comercial",
+        mode: ctx.practiceMode,
+        advisorId: ctx.advisorId,
+        personaId: ctx.personaId,
+        scenarioId: ctx.personaId,
+        durationSec: durationRef.current,
+        outcome: evaluation.outcome,
+        overallScore: weightedScore(evaluation.scores),
+        transcript: practiceTurns,
+        evaluation: Object.entries(evaluation.scores).map(([criterionId, score]) => ({
+          criterionId,
+          score,
+        })),
+        improvements: evaluation.improvements,
+        coachingSummary: ctx.practiceMode === "exam" ? {} : ctx.coachingSummary,
+        examAssignmentId: ctx.practiceMode === "exam" ? examId : null,
+        startedAt: startedAtRef.current ? new Date(startedAtRef.current).toISOString() : null,
+        evaluatorModel: evaluatorModel ?? null,
+      });
+      go({ kind: "report", evaluation, transcript: practiceTurns, durationSec: durationRef.current });
     };
     const fallback = () => finish(preliminaryEvaluation(captured), captured);
 
@@ -329,7 +371,7 @@ function VoiceSessionInner({ persona, voiceReady, voiceLabel, advisors, defaultA
       );
       if (cancelled) return;
       if (result.ok) {
-        finish(evaluationFromEvaluator(result.evaluation), captured);
+        finish(evaluationFromEvaluator(result.evaluation), captured, result.evaluation.model);
         return;
       }
       pollElevenLabs();

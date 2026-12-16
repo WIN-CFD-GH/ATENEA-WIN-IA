@@ -1,12 +1,20 @@
 import "server-only";
 
+import OpenAI, { APIConnectionTimeoutError, APIError, APIUserAbortError } from "openai";
+
 import { ATC_RUBRIC, ATC_RUBRIC_NAME, atcWeightedScore } from "@/lib/domain/atc-rubric";
 import type { AtcOutcome } from "@/lib/domain/atc-trainer";
 import { openRouterReferer } from "@/lib/openrouter";
 
 import { loadAtcCrossSellingManual, loadAtcProcessManuals } from "./atc-manuals";
 import type { AtcEvaluationRequest, AtcTranscriptEvaluation, EvaluatedAtcCriterion } from "./atc-types";
-import { DEFAULT_EVALUATOR_MODEL, EvaluatorError, evaluatorModel, evaluatorReasoningEffort } from "./server";
+import {
+  DEFAULT_EVALUATOR_MODEL,
+  EvaluatorError,
+  evaluatorModel,
+  evaluatorReasoningEffort,
+  openAiEvaluatorModel,
+} from "./server";
 import { NO_VERIFIED_QUOTE, type EvaluatorTurn } from "./types";
 import { cleanQuote, quoteInTranscript } from "./validate";
 
@@ -94,12 +102,15 @@ function buildSchema(): Record<string, unknown> {
 }
 
 export async function evaluateAtcTranscript(request: AtcEvaluationRequest): Promise<AtcTranscriptEvaluation> {
-  const apiKey = process.env.OPENROUTER_API_KEY?.trim();
-  if (apiKey === undefined || apiKey === "") {
-    throw new EvaluatorError("unavailable", "OpenRouter API key is not set.");
+  const openAiKey = process.env.OPENAI_API_KEY?.trim();
+  const openRouterKey = process.env.OPENROUTER_API_KEY?.trim();
+  const useOpenAi = Boolean(openAiKey);
+
+  if (!openAiKey && !openRouterKey) {
+    throw new EvaluatorError("unavailable", "OPENAI_API_KEY is not configured.");
   }
 
-  const model = evaluatorModel() || DEFAULT_EVALUATOR_MODEL;
+  const model = useOpenAi ? openAiEvaluatorModel() : (evaluatorModel() || DEFAULT_EVALUATOR_MODEL);
   const started = Date.now();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), DEADLINE_MS);
@@ -108,51 +119,92 @@ export async function evaluateAtcTranscript(request: AtcEvaluationRequest): Prom
     .map((t: EvaluatorTurn, idx: number) => `[${idx + 1}] ${t.role === "advisor" ? "Asesor" : "Cliente"}: ${t.text}`)
     .join("\n");
 
-  try {
-    const response = await fetch(ENDPOINT, {
-      method: "POST",
-      signal: controller.signal,
-      cache: "no-store",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-        "HTTP-Referer": openRouterReferer(),
-        "X-Title": "GW-G4 Demo ATC",
-      },
-      body: JSON.stringify({
-        model,
-        temperature: 0.2,
-        max_tokens: MAX_OUTPUT_TOKENS,
-        messages: [
-          {
-            role: "system",
-            content: buildSystemPrompt(
-              request.context.scenarioId,
-              request.context.scenarioTitle,
-              request.context.customerName,
-              request.context.greetingStartSec,
-            ),
-          },
-          { role: "user", content: `Transcripción:\n<transcripcion>\n${transcript}\n</transcripcion>` },
-        ],
-        response_format: {
-          type: "json_schema",
-          json_schema: { name: "win_atc_rubric_evaluation", strict: true, schema: buildSchema() },
-        },
-        reasoning: { effort: evaluatorReasoningEffort(), exclude: true },
-      }),
-    });
+  const systemContent = buildSystemPrompt(
+    request.context.scenarioId,
+    request.context.scenarioTitle,
+    request.context.customerName,
+    request.context.greetingStartSec,
+  );
+  const userContent = `Transcripción:\n<transcripcion>\n${transcript}\n</transcripcion>`;
 
-    if (!response.ok) {
-      throw new EvaluatorError("upstream", `OpenRouter HTTP ${response.status}`, response.status);
+  try {
+    let responseModel = model;
+    let content: string | null | undefined;
+
+    if (useOpenAi) {
+      const client = new OpenAI({ apiKey: openAiKey, maxRetries: 0, timeout: DEADLINE_MS });
+      try {
+        const completion = await client.chat.completions.create(
+          {
+            model,
+            temperature: 0.2,
+            max_tokens: MAX_OUTPUT_TOKENS,
+            messages: [
+              { role: "system", content: systemContent },
+              { role: "user", content: userContent },
+            ],
+            response_format: {
+              type: "json_schema",
+              json_schema: {
+                name: "win_atc_rubric_evaluation",
+                strict: true,
+                schema: buildSchema() as Record<string, unknown>,
+              },
+            },
+          },
+          { signal: controller.signal, timeout: DEADLINE_MS, maxRetries: 0 },
+        );
+        responseModel = completion.model || model;
+        content = completion.choices?.[0]?.message?.content;
+      } catch (err) {
+        if (err instanceof APIConnectionTimeoutError || err instanceof APIUserAbortError) {
+          throw new EvaluatorError("timeout", "ATC OpenAI evaluator timed out.");
+        }
+        if (err instanceof APIError) {
+          throw new EvaluatorError("upstream", `OpenAI HTTP ${err.status ?? "?"}`, err.status);
+        }
+        throw new EvaluatorError("upstream", "OpenAI ATC evaluation failed.");
+      }
+    } else {
+      const response = await fetch(ENDPOINT, {
+        method: "POST",
+        signal: controller.signal,
+        cache: "no-store",
+        headers: {
+          Authorization: `Bearer ${openRouterKey}`,
+          "Content-Type": "application/json",
+          "HTTP-Referer": openRouterReferer(),
+          "X-Title": "GW-G4 Demo ATC",
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0.2,
+          max_tokens: MAX_OUTPUT_TOKENS,
+          messages: [
+            { role: "system", content: systemContent },
+            { role: "user", content: userContent },
+          ],
+          response_format: {
+            type: "json_schema",
+            json_schema: { name: "win_atc_rubric_evaluation", strict: true, schema: buildSchema() },
+          },
+          reasoning: { effort: evaluatorReasoningEffort(), exclude: true },
+        }),
+      });
+
+      if (!response.ok) {
+        throw new EvaluatorError("upstream", `OpenRouter HTTP ${response.status}`, response.status);
+      }
+
+      const payload = (await response.json()) as {
+        model?: string;
+        choices?: { message?: { content?: string } }[];
+      };
+      responseModel = payload.model ?? model;
+      content = payload.choices?.[0]?.message?.content;
     }
 
-    const payload = (await response.json()) as {
-      model?: string;
-      choices?: { message?: { content?: string } }[];
-    };
-    const content = payload.choices?.[0]?.message?.content;
-    if (typeof content !== "string") {
+    if (typeof content !== "string" || content.trim() === "") {
       throw new EvaluatorError("invalid_response", "Missing evaluation content.");
     }
 
@@ -188,7 +240,7 @@ export async function evaluateAtcTranscript(request: AtcEvaluationRequest): Prom
       : "resolved";
 
     return {
-      model: payload.model ?? model,
+      model: responseModel,
       criteria,
       total: atcWeightedScore(criteria),
       outcome,

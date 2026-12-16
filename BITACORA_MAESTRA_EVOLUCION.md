@@ -694,3 +694,28 @@
   - `components/admin/certifications-manager.tsx`
   - `app/admin/certificaciones/page.tsx`
 - **Pruebas:** `pnpm lint` (`0` errores, `0` advertencias), `pnpm typecheck` (`0` errores), `pnpm build` (exitoso).
+
+
+---
+
+## RFC-0057-T5 · Completar Prioridad 7 — Modo Examen e Integración GPT
+
+- **Fecha:** 2026-12-16
+- **Estado:** COMPLETADA Y VALIDADA
+- **Tablas utilizadas:** `public.exam_assignments`, `public.practice_sessions`, `public.advisor_identities`, `public.users`, `public.teams`, `public.scenarios`, `public.admin_audit_logs`.
+- **Modelo GPT utilizado:** OpenAI `gpt-4o-mini` (configurable por `OPENAI_EVALUATOR_MODEL`, lectura exclusiva server-side de `OPENAI_API_KEY`) para análisis contextual de transcripciones y evidencias, manteniendo el cálculo determinista de ponderaciones oficiales (`validateEvaluation` / `atcWeightedScore`).
+- **Criterios de evaluación:** Pautas oficiales Comercial (`RUBRIC`) y ATC (`ATC_RUBRIC` + manuales de casuística + `PR.ATCVOZ.007`), sin coaching en vivo, sin ayudas ni reinicios libres en Modo Examen.
+- **Archivos modificados/creados:**
+  - `supabase/migrations/20261216_rfc0057_t5_exam_mode.sql`
+  - `lib/evaluator/server.ts`
+  - `lib/evaluator/atc-server.ts`
+  - `lib/trainer/exam-client.ts`
+  - `app/api/evaluaciones/me/route.ts`
+  - `app/api/admin/evaluaciones/route.ts`
+  - `app/api/sessions/route.ts`
+  - `components/trainer/voice-session.tsx`
+  - `components/trainer/atc-voice-session.tsx`
+  - `app/evaluaciones/page.tsx`
+  - `components/admin/exams-manager.tsx`
+  - `app/admin/evaluaciones/page.tsx`
+- **Pruebas:** `pnpm lint` (`0` errores, `0` advertencias), `pnpm typecheck` (`0` errores), `pnpm build` (exitoso).

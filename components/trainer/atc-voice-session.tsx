@@ -24,9 +24,16 @@ import { Card } from "@/components/ui/card";
 import { Meter } from "@/components/ui/meter";
 import { Notice } from "@/components/ui/notice";
 import type { AtcCoachResponse } from "@/lib/coach/atc-types";
+import { atcWeightedScore } from "@/lib/domain/atc-rubric";
 import type { AtcScenario } from "@/lib/domain/atc-trainer";
 import type { PracticeTurn } from "@/lib/domain/trainer";
 import { formatClock } from "@/lib/format";
+import {
+  getExamAssignmentIdFromUrl,
+  markExamStarted,
+  persistPracticeSession,
+  reportExamIncident,
+} from "@/lib/trainer/exam-client";
 import { cn } from "@/lib/utils";
 import {
   evaluationFromAtcAnalysis,
@@ -155,6 +162,7 @@ function AtcVoiceSessionInner({ scenario, voiceReady, voiceLabel, exampleReportI
   const [greetingCountdown, setGreetingCountdown] = useState<number>(4);
   const [greetingTimedOut, setGreetingTimedOut] = useState(false);
   const [greetingStarted, setGreetingStarted] = useState(false);
+  const examStartedAtRef = useRef<string | null>(null);
   const [confirmRestart, setConfirmRestart] = useState(false);
   const [examIncidentLogged, setExamIncidentLogged] = useState<string | null>(null);
   const [aiStalled, setAiStalled] = useState(false);
@@ -294,10 +302,29 @@ function AtcVoiceSessionInner({ scenario, voiceReady, voiceLabel, exampleReportI
         const ai = await requestAtcEvaluation(capturedTurns, scenario.id, greetingStartSec);
         if (runId !== activeRunIdRef.current) return;
         if (ai.ok) {
+          const finalEval = evaluationFromAtcEvaluator(ai.evaluation);
+          const finalTranscript = toPracticeTurns(capturedTurns);
+          const examId = getExamAssignmentIdFromUrl();
+          void persistPracticeSession({
+            id: crypto.randomUUID(),
+            academy,
+            mode: practiceMode,
+            scenarioId: scenario.id,
+            durationSec,
+            outcome: finalEval.outcome,
+            overallScore: atcWeightedScore(finalEval.scores),
+            transcript: finalTranscript,
+            evaluation: finalEval.scores,
+            improvements: finalEval.improvements,
+            coachingSummary: practiceMode === "exam" ? {} : { summary: finalEval.summary },
+            examAssignmentId: practiceMode === "exam" ? examId : null,
+            startedAt: examStartedAtRef.current,
+            evaluatorModel: ai.evaluation.model ?? null,
+          });
           setPhaseSync({
             kind: "report",
-            evaluation: evaluationFromAtcEvaluator(ai.evaluation),
-            transcript: toPracticeTurns(capturedTurns),
+            evaluation: finalEval,
+            transcript: finalTranscript,
             durationSec,
           });
           return;
@@ -315,10 +342,28 @@ function AtcVoiceSessionInner({ scenario, voiceReady, voiceLabel, exampleReportI
               if (data.status === "done" || data.status === "failed") {
                 const finalTurns = data.transcript.length > 0 ? data.transcript : capturedTurns;
                 const mapped = evaluationFromAtcAnalysis(data.analysis, finalTurns);
+                const finalEval = mapped ?? preliminaryAtcEvaluation(finalTurns);
+                const finalTranscript = toPracticeTurns(finalTurns);
+                const examId = getExamAssignmentIdFromUrl();
+                void persistPracticeSession({
+                  id: crypto.randomUUID(),
+                  academy,
+                  mode: practiceMode,
+                  scenarioId: scenario.id,
+                  durationSec,
+                  outcome: finalEval.outcome,
+                  overallScore: atcWeightedScore(finalEval.scores),
+                  transcript: finalTranscript,
+                  evaluation: finalEval.scores,
+                  improvements: finalEval.improvements,
+                  coachingSummary: practiceMode === "exam" ? {} : { summary: finalEval.summary },
+                  examAssignmentId: practiceMode === "exam" ? examId : null,
+                  startedAt: examStartedAtRef.current,
+                });
                 setPhaseSync({
                   kind: "report",
-                  evaluation: mapped ?? preliminaryAtcEvaluation(finalTurns),
-                  transcript: toPracticeTurns(finalTurns),
+                  evaluation: finalEval,
+                  transcript: finalTranscript,
                   durationSec,
                 });
                 return;
@@ -332,14 +377,32 @@ function AtcVoiceSessionInner({ scenario, voiceReady, voiceLabel, exampleReportI
       }
 
       if (runId !== activeRunIdRef.current) return;
+      const fallbackEval = preliminaryAtcEvaluation(capturedTurns);
+      const fallbackTranscript = toPracticeTurns(capturedTurns);
+      const examId = getExamAssignmentIdFromUrl();
+      void persistPracticeSession({
+        id: crypto.randomUUID(),
+        academy,
+        mode: practiceMode,
+        scenarioId: scenario.id,
+        durationSec,
+        outcome: fallbackEval.outcome,
+        overallScore: atcWeightedScore(fallbackEval.scores),
+        transcript: fallbackTranscript,
+        evaluation: fallbackEval.scores,
+        improvements: fallbackEval.improvements,
+        coachingSummary: practiceMode === "exam" ? {} : { summary: fallbackEval.summary },
+        examAssignmentId: practiceMode === "exam" ? examId : null,
+        startedAt: examStartedAtRef.current,
+      });
       setPhaseSync({
         kind: "report",
-        evaluation: preliminaryAtcEvaluation(capturedTurns),
-        transcript: toPracticeTurns(capturedTurns),
+        evaluation: fallbackEval,
+        transcript: fallbackTranscript,
         durationSec,
       });
     },
-    [scenario.id, setPhaseSync],
+    [academy, practiceMode, scenario.id, setPhaseSync],
   );
 
   const endCallRef = useRef<() => Promise<void>>(async () => {});
@@ -553,13 +616,13 @@ function AtcVoiceSessionInner({ scenario, voiceReady, voiceLabel, exampleReportI
     const message = `Incidencia técnica registrada (${timestamp}) para el escenario «${scenario.title}». Solicita autorización de tu supervisor o administrador para reiniciar la evaluación oficial.`;
     setExamIncidentLogged(message);
     setConfirmRestart(false);
-    console.warn("[RFC-0055][exam-incident]", {
-      scenarioId: scenario.id,
-      conversationId: conversationIdRef.current,
-      elapsed,
-      timestamp: new Date().toISOString(),
-    });
-  }, [elapsed, scenario.id, scenario.title]);
+    const examId = getExamAssignmentIdFromUrl();
+    if (examId) {
+      void reportExamIncident(examId, message).then((res) => {
+        if (res.message) setExamIncidentLogged(res.message);
+      });
+    }
+  }, [scenario.title]);
 
   useEffect(() => {
     endCallRef.current = endCall;
@@ -697,6 +760,11 @@ function AtcVoiceSessionInner({ scenario, voiceReady, voiceLabel, exampleReportI
 
       const { token, conversationId } = (await res.json()) as { token: string; conversationId?: string };
       conversationIdRef.current = conversationId ?? null;
+      const examId = getExamAssignmentIdFromUrl();
+      if (practiceMode === "exam" && examId) {
+        examStartedAtRef.current = new Date().toISOString();
+        void markExamStarted(examId);
+      }
       await conversation.startSession({
         conversationToken: token,
         connectionType: "webrtc",
@@ -708,24 +776,30 @@ function AtcVoiceSessionInner({ scenario, voiceReady, voiceLabel, exampleReportI
     } finally {
       startingRef.current = false;
     }
-  }, [academy, cleanupActiveSession, conversation, resetSessionState, scenario.id, setPhaseSync, voiceReady]);
+  }, [academy, cleanupActiveSession, conversation, practiceMode, resetSessionState, scenario.id, setPhaseSync, voiceReady]);
 
   if (phase.kind === "report") {
     return (
       <div className="flex flex-col gap-lg">
         <div className="flex flex-wrap items-center justify-between gap-sm">
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => {
-              resetSessionState();
-              setPhaseSync({ kind: "idle" });
-            }}
-          >
-            <RotateCcw aria-hidden="true" className="size-4" /> Practicar otro intento
-          </Button>
-          <ButtonLink href="/entrenador-atc" variant="ghost">
-            Elegir otro escenario
+          {practiceMode === "exam" ? (
+            <ButtonLink href="/evaluaciones" variant="secondary">
+              Volver a Evaluaciones
+            </ButtonLink>
+          ) : (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                resetSessionState();
+                setPhaseSync({ kind: "idle" });
+              }}
+            >
+              <RotateCcw aria-hidden="true" className="size-4" /> Practicar otro intento
+            </Button>
+          )}
+          <ButtonLink href={practiceMode === "exam" ? "/mis-certificaciones" : "/entrenador-atc"} variant="ghost">
+            {practiceMode === "exam" ? "Ver Mis Certificaciones" : "Elegir otro escenario"}
           </ButtonLink>
         </div>
         <AtcVoiceReport

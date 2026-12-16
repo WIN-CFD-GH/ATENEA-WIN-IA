@@ -1,5 +1,7 @@
 import "server-only";
 
+import OpenAI, { APIConnectionTimeoutError, APIError, APIUserAbortError } from "openai";
+
 import { openRouterReferer } from "@/lib/openrouter";
 
 import { responseSchema, systemPrompt, userPrompt } from "./prompt";
@@ -7,15 +9,12 @@ import type { EvaluationRequest, TranscriptEvaluation } from "./types";
 import { InvalidEvaluation, parseModelJson, validateEvaluation } from "./validate";
 
 /**
- * The shared AI evaluator: one OpenRouter call scores a sales-call transcript
- * against `RUBRIC`, for real calls and practice sessions alike. Server-only —
- * `OPENROUTER_API_KEY` never reaches the browser and is never logged.
+ * The shared AI evaluator: evaluates a sales-call transcript against `RUBRIC`
+ * using OpenAI GPT (`OPENAI_API_KEY`) as primary engine (with OpenRouter fallback).
+ * Server-only — API keys never reach the browser and are never logged.
  */
 
-/**
- * Default model; override with `OPENROUTER_MODEL`. Fast, inexpensive and with
- * structured outputs on OpenRouter (checked against `GET /api/v1/models`).
- */
+export const DEFAULT_OPENAI_EVALUATOR_MODEL = "gpt-4o-mini";
 export const DEFAULT_EVALUATOR_MODEL = "google/gemini-3.7-flash";
 
 const ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
@@ -38,6 +37,11 @@ export class EvaluatorError extends Error {
   }
 }
 
+export function openAiEvaluatorModel(): string {
+  const override = process.env.OPENAI_EVALUATOR_MODEL?.trim();
+  return override === undefined || override === "" ? DEFAULT_OPENAI_EVALUATOR_MODEL : override;
+}
+
 export function evaluatorModel(): string {
   const override = process.env.OPENROUTER_MODEL?.trim();
   return override === undefined || override === "" ? DEFAULT_EVALUATOR_MODEL : override;
@@ -53,7 +57,9 @@ export function evaluatorReasoningEffort(): string {
 }
 
 export function evaluatorConfigured(): boolean {
-  return (process.env.OPENROUTER_API_KEY?.trim() ?? "") !== "";
+  const openAiKey = process.env.OPENAI_API_KEY?.trim() ?? "";
+  const openRouterKey = process.env.OPENROUTER_API_KEY?.trim() ?? "";
+  return openAiKey !== "" || openRouterKey !== "";
 }
 
 type ChatCompletion = {
@@ -114,19 +120,60 @@ function contentOf(completion: ChatCompletion): string {
  * Scores the transcript. Deadline ~45 s overall; one retry on 429/5xx, a
  * network error or an unusable response, if enough of the deadline is left.
  */
-export async function evaluateTranscript(request: EvaluationRequest): Promise<TranscriptEvaluation> {
-  const apiKey = process.env.OPENROUTER_API_KEY?.trim();
-  if (apiKey === undefined || apiKey === "") {
-    throw new EvaluatorError("unavailable", "OPENROUTER_API_KEY is not configured");
+async function callOpenAi(apiKey: string, model: string, request: EvaluationRequest, signal: AbortSignal): Promise<ChatCompletion> {
+  const client = new OpenAI({ apiKey, maxRetries: 0, timeout: DEADLINE_MS });
+  try {
+    const completion = await client.chat.completions.create(
+      {
+        model,
+        temperature: 0.2,
+        max_tokens: MAX_OUTPUT_TOKENS,
+        messages: [
+          { role: "system", content: systemPrompt(request.context) },
+          { role: "user", content: userPrompt(request.turns, request.context) },
+        ],
+        response_format: {
+          type: "json_schema",
+          json_schema: {
+            name: "win_rubric_evaluation",
+            strict: true,
+            schema: responseSchema() as Record<string, unknown>,
+          },
+        },
+      },
+      { signal, timeout: DEADLINE_MS, maxRetries: 0 },
+    );
+    return completion as unknown as ChatCompletion;
+  } catch (error) {
+    if (error instanceof APIConnectionTimeoutError || error instanceof APIUserAbortError) {
+      throw new EvaluatorError("timeout", "OpenAI evaluator timed out");
+    }
+    if (error instanceof APIError) {
+      throw new EvaluatorError("upstream", `OpenAI responded ${error.status ?? "?"}`, error.status);
+    }
+    throw new EvaluatorError("upstream", "OpenAI request failed");
   }
-  const model = evaluatorModel();
+}
+
+export async function evaluateTranscript(request: EvaluationRequest): Promise<TranscriptEvaluation> {
+  const openAiKey = process.env.OPENAI_API_KEY?.trim();
+  const openRouterKey = process.env.OPENROUTER_API_KEY?.trim();
+  const useOpenAi = Boolean(openAiKey);
+
+  if (!openAiKey && !openRouterKey) {
+    throw new EvaluatorError("unavailable", "OPENAI_API_KEY is not configured");
+  }
+
+  const model = useOpenAi ? openAiEvaluatorModel() : evaluatorModel();
   const started = Date.now();
   const deadline = AbortSignal.timeout(DEADLINE_MS);
 
   let lastError: EvaluatorError | undefined;
   for (let attempt = 1; attempt <= 2; attempt += 1) {
     try {
-      const completion = await callOpenRouter(apiKey, model, request, deadline);
+      const completion = useOpenAi
+        ? await callOpenAi(openAiKey as string, model, request, deadline)
+        : await callOpenRouter(openRouterKey as string, model, request, deadline);
       const validated = validateEvaluation(parseModelJson(contentOf(completion)), request.turns);
       return {
         ...validated,
@@ -141,7 +188,7 @@ export async function evaluateTranscript(request: EvaluationRequest): Promise<Tr
       } else if (error instanceof InvalidEvaluation) {
         lastError = new EvaluatorError("invalid_response", error.message);
       } else {
-        lastError = new EvaluatorError("upstream", "Network error reaching OpenRouter");
+        lastError = new EvaluatorError("upstream", "Network error reaching evaluator provider");
       }
     }
     if (DEADLINE_MS - (Date.now() - started) < MIN_RETRY_BUDGET_MS) break;
