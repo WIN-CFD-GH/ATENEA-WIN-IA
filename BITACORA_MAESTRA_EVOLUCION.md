@@ -806,3 +806,14 @@
 - **Causa raíz:** Doble intento de intercambio del parámetro PKCE `?code=` entre `createBrowserClient` (`detectSessionInUrl`) / StrictMode y `exchangeCodeForSession(code)` en `components/auth/login-form.tsx`, provocando error de código ya consumido aunque la sesión ya estuviera creada.
 - **Corrección aplicada:** Implementado `resolveRecoveryCodeOnce()` con deduplicación por `code`, verificación previa y posterior con `supabase.auth.getUser()`, soporte `verifyOtp` para `token_hash` (`type=recovery`) y limpieza de URL hacia `/login?mode=reset`.
 - **Archivos modificados:** `components/auth/login-form.tsx`, `ATENEA_WIN_IA_Roadmap_y_Checklist.md`, `BITACORA_MAESTRA_EVOLUCION.md`.
+
+
+---
+
+## RFC-0060B · Contador Regresivo HTTP 429 en Recuperación de Contraseñas
+
+- **Fecha:** 2026-12-17
+- **Archivos creados/modificados:** `lib/auth/recovery-cooldown.ts`, `components/auth/login-form.tsx`, `ATENEA_WIN_IA_Roadmap_y_Checklist.md`, `BITACORA_MAESTRA_EVOLUCION.md`.
+- **Pruebas realizadas:**
+  - Prueba unitaria controlada sobre `extractVerifiableCooldownSeconds` y `formatCountdownMmSs` (`retryAfter: 299` → `04:59`; mensaje `"after 45 seconds"` → `45`; mensaje sin tiempo `"Email rate limit exceeded"` → `null`).
+  - `pnpm lint` (`0` errores, `0` advertencias), `pnpm typecheck` (`0` errores), compilación en Vercel `READY`.

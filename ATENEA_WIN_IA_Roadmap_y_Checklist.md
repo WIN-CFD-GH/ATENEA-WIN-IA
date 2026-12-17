@@ -258,3 +258,10 @@
 - **Causa raíz:** `@supabase/ssr` (`createBrowserClient`) auto-intercambia `?code=...` mediante `detectSessionInUrl: true`; la llamada adicional incondicional a `exchangeCodeForSession(code)` en `LoginForm` consumía/colisionaba con ese intercambio único y mostraba falso positivo de enlace inválido/expirado aun cuando la sesión ya era válida.
 - **Corrección aplicada (`WIN-CFD-GH/ATENEA-WIN-IA` · `components/auth/login-form.tsx`):**
   - `resolveRecoveryCodeOnce`: guarda promesa única por `code` (evita doble ejecución en StrictMode), verifica `getUser()` antes y después de `exchangeCodeForSession(code)`, soporta `token_hash` + `type=recovery`, limpia el código de la URL y habilita el formulario de nueva contraseña sin falsos negativos.
+
+
+### RFC-0060B — Contador Regresivo para Límites HTTP 429
+- **Estado:** COMPLETADA Y DESPLEGADA.
+- **Causa de la mejora:** Ante `HTTP 429` en `resetPasswordForEmail()`, ATENEA mostraba un mensaje genérico sin contador ni control de reintentos.
+- **Archivos creados/modificados:** `lib/auth/recovery-cooldown.ts` y `components/auth/login-form.tsx` (en `WIN-CFD-GH/ATENEA-WIN-IA`).
+- **Comportamiento:** extrae únicamente tiempos de espera verificables (`retryAfter` o segundos/minutos explícitos), actualiza contador `MM:SS` cada segundo basado en timestamp de finalización persistido en `localStorage` (`atenea.recoveryCooldownUntilMs`, sin datos sensibles), deshabilita el botón mostrando `"Espera MM:SS"`, y si Supabase no entrega tiempo verificable informa `"Supabase ha limitado temporalmente las solicitudes. El tiempo exacto de espera no está disponible."` sin inventar estimaciones ni bloquear indefinidamente.

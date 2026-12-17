@@ -7,6 +7,13 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { normalizeAcademy, type AcademyId } from "@/lib/auth/academies";
+import {
+  clearStoredCooldownUntilMs,
+  extractVerifiableCooldownSeconds,
+  formatCountdownMmSs,
+  readStoredCooldownUntilMs,
+  saveStoredCooldownUntilMs,
+} from "@/lib/auth/recovery-cooldown";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { supabaseConfigured } from "@/lib/supabase/env";
 import { cn } from "@/lib/utils";
@@ -173,6 +180,8 @@ export function LoginForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [authSuccess, setAuthSuccess] = useState<string | null>(null);
+  const [cooldownUntilMs, setCooldownUntilMs] = useState<number | null>(null);
+  const [cooldownRemainingSec, setCooldownRemainingSec] = useState<number>(0);
 
   // Estado de primer ingreso
   const [profile, setProfile] = useState<FirstLoginProfile>(INITIAL_PROFILE);
@@ -316,6 +325,39 @@ export function LoginForm() {
     };
   }, []);
 
+  // RFC-0060B: Sincronizar y actualizar contador regresivo MM:SS basado en timestamp real.
+  useEffect(() => {
+    const syncTick = () => {
+      const targetMs = cooldownUntilMs ?? readStoredCooldownUntilMs();
+      if (!targetMs) {
+        setCooldownRemainingSec(0);
+        return;
+      }
+      if (cooldownUntilMs === null) {
+        setCooldownUntilMs(targetMs);
+      }
+      const remaining = Math.max(0, Math.ceil((targetMs - Date.now()) / 1000));
+      setCooldownRemainingSec(remaining);
+      if (remaining <= 0) {
+        clearStoredCooldownUntilMs();
+        setCooldownUntilMs(null);
+      }
+    };
+
+    const initialTimer = window.setTimeout(syncTick, 0);
+    const interval = window.setInterval(syncTick, 1000);
+    const onVisibilityOrFocus = () => syncTick();
+    window.addEventListener("focus", onVisibilityOrFocus);
+    document.addEventListener("visibilitychange", onVisibilityOrFocus);
+
+    return () => {
+      window.clearTimeout(initialTimer);
+      window.clearInterval(interval);
+      window.removeEventListener("focus", onVisibilityOrFocus);
+      document.removeEventListener("visibilitychange", onVisibilityOrFocus);
+    };
+  }, [cooldownUntilMs]);
+
   async function handleLoginSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setAuthError(null);
@@ -394,6 +436,7 @@ export function LoginForm() {
 
   async function handleForgotSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (cooldownRemainingSec > 0) return;
     setAuthError(null);
     setAuthSuccess(null);
 
@@ -416,9 +459,21 @@ export function LoginForm() {
       if (error) {
         const lower = error.message.toLowerCase();
         if (error.status === 429 || lower.includes("rate limit") || lower.includes("too many")) {
-          setAuthError(
-            "Se alcanzó el límite temporal de envío de correos (HTTP 429). Espera unos minutos antes de intentarlo nuevamente.",
-          );
+          const waitSec = extractVerifiableCooldownSeconds(error);
+          if (waitSec !== null && waitSec > 0) {
+            const until = Date.now() + waitSec * 1000;
+            saveStoredCooldownUntilMs(until);
+            setCooldownUntilMs(until);
+            setCooldownRemainingSec(waitSec);
+            setAuthError("Has alcanzado el límite temporal de solicitudes.");
+          } else {
+            clearStoredCooldownUntilMs();
+            setCooldownUntilMs(null);
+            setCooldownRemainingSec(0);
+            setAuthError(
+              "Supabase ha limitado temporalmente las solicitudes. El tiempo exacto de espera no está disponible.",
+            );
+          }
           return;
         }
         if (lower.includes("network") || lower.includes("fetch")) {
@@ -428,6 +483,9 @@ export function LoginForm() {
         setAuthError("No se pudo procesar la solicitud de recuperación. Inténtalo nuevamente.");
         return;
       }
+      clearStoredCooldownUntilMs();
+      setCooldownUntilMs(null);
+      setCooldownRemainingSec(0);
       setAuthSuccess(
         "Si el correo está registrado en ATENEA, recibirás un enlace para restablecer tu contraseña.",
       );
@@ -756,6 +814,18 @@ export function LoginForm() {
                 </div>
               </div>
 
+              {cooldownRemainingSec > 0 ? (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="rounded-[var(--radius-panel)] border border-win-orange/30 bg-win-orange/10 px-lg py-md text-meta text-ink"
+                >
+                  <p className="font-semibold text-win-orange-deep">
+                    Podrás solicitar otro enlace en: {formatCountdownMmSs(cooldownRemainingSec)}
+                  </p>
+                </div>
+              ) : null}
+
               {authError ? (
                 <div
                   role="alert"
@@ -777,11 +847,15 @@ export function LoginForm() {
               <Button
                 type="submit"
                 variant="primary"
-                disabled={isSubmitting}
+                disabled={isSubmitting || cooldownRemainingSec > 0}
                 className="mt-xs h-(--control-md) w-full text-cta"
               >
                 <KeyRound aria-hidden="true" className="size-4" />
-                {isSubmitting ? "Enviando enlace..." : "Enviar enlace de recuperación"}
+                {cooldownRemainingSec > 0
+                  ? `Espera ${formatCountdownMmSs(cooldownRemainingSec)}`
+                  : isSubmitting
+                    ? "Enviando enlace..."
+                    : "Enviar enlace de recuperación"}
               </Button>
             </form>
           ) : mode === "reset" ? (
