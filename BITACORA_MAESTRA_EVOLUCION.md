@@ -786,3 +786,13 @@
   - Inspección SQL en `auth.users` y `public.users`: confirmados `rol = 'Administrador'`, `estado = 'Activo'`, `auth_user_id` consistente y cero alteraciones a otros usuarios.
   - Verificación en producción: `https://atenea-rp-ia.vercel.app/login?mode=reset` → `HTTP 200`; `LoginForm` verificado con manejo seguro de errores y `resetPasswordForEmail` hacia `${window.location.origin}/login?mode=reset`.
 - **Estado final:** Flujo `/login?mode=reset` operativo en producción. Cada administrador debe usar **"¿Olvidaste tu contraseña?"** en `https://atenea-rp-ia.vercel.app/login` (pasada la ventana de cooldown SMTP de 1 hora desde `15:12 UTC`, es decir, a partir de las `11:13` hora local) para establecer su contraseña individual y completar su primer ingreso. Sin contraseñas registradas.
+
+
+---
+
+## RFC-0060 · Corrección de Recuperación de Contraseñas en Producción
+
+- **Fecha:** 2026-12-17
+- **Causa raíz:** `Site URL` en Supabase (`http://localhost:3000`) sin `https://atenea-rp-ia.vercel.app/login?mode=reset` en `Redirect URLs`, más ausencia de `exchangeCodeForSession(code)` y manejo de `otp_expired` / `HTTP 429` en `components/auth/login-form.tsx`.
+- **Archivos modificados:** `components/auth/login-form.tsx`, `ATENEA_WIN_IA_Roadmap_y_Checklist.md`, `BITACORA_MAESTRA_EVOLUCION.md`.
+- **Configuración requerida en Supabase Dashboard:** `Site URL = https://atenea-rp-ia.vercel.app` y `Redirect URLs` con `https://atenea-rp-ia.vercel.app/login?mode=reset` y `https://atenea-rp-ia.vercel.app/**`.

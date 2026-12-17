@@ -245,3 +245,9 @@
   - Verificado en `auth.users` y `public.users`: `ksantos@win.pe` (`a952249b-5542-42bf-8ce1-b33b4b541986`) y `rvargasc@win.pe` (`15da0a25-1b29-4489-9488-b21e78057fe1`) tienen `email_confirmed = true`, `banned_until = null`, `rol = 'Administrador'`, `estado = 'Activo'` y las 5 academias habilitadas; no se alteraron otras cuentas ni evaluaciones históricas.
   - Verificado en producción: `https://atenea-rp-ia.vercel.app/login?mode=reset` responde `HTTP 200` y `LoginForm` ya implementa `"Olvidé mi contraseña"`, modo `reset` (`updateUser({ password })`), modo `first-login` y mensajes de error sin filtrar existencia de cuentas.
   - No se requirieron cambios de código en `ATENEA-WIN-IA`.
+
+
+### RFC-0060 — Corrección de Recuperación de Contraseñas en Producción
+- **Estado:** CÓDIGO PUBLICADO EN VERCEL (requiere actualizar `Site URL` y `Redirect URLs` en Supabase Dashboard → Authentication → URL Configuration).
+- **Causa raíz:** `Site URL` en Supabase apuntaba a `http://localhost:3000` sin `https://atenea-rp-ia.vercel.app/login?mode=reset` en `Redirect URLs`, y `LoginForm` no procesaba `exchangeCodeForSession(code)` ni errores `otp_expired` / `HTTP 429`.
+- **Corrección aplicada:** `components/auth/login-form.tsx` (`getResetRedirectUrl()`, `exchangeCodeForSession(code)`, manejo de `otp_expired` y `HTTP 429` sin filtrar cuentas).

@@ -96,6 +96,17 @@ function toFirstLoginProfile(user: ApiUserRecord): FirstLoginProfile {
   };
 }
 
+function getResetRedirectUrl(): string {
+  if (typeof window === "undefined") {
+    return "https://atenea-rp-ia.vercel.app/login?mode=reset";
+  }
+  const host = window.location.hostname;
+  if (host === "localhost" || host === "127.0.0.1") {
+    return `${window.location.origin}/login?mode=reset`;
+  }
+  return "https://atenea-rp-ia.vercel.app/login?mode=reset";
+}
+
 function mapSupabaseAuthError(message: string): string {
   const normalized = message.toLowerCase();
   if (normalized.includes("invalid login credentials")) {
@@ -160,16 +171,63 @@ export function LoginForm() {
 
     async function checkExistingSession() {
       try {
+        const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+        const urlError = params.get("error") ?? hashParams.get("error");
+        const urlErrorCode = params.get("error_code") ?? hashParams.get("error_code");
+        const code = params.get("code");
+
+        if (urlError || urlErrorCode) {
+          setMode("forgot");
+          setAuthError(
+            urlErrorCode === "otp_expired"
+              ? "El enlace de recuperación ha expirado o ya fue utilizado. Solicita uno nuevo."
+              : "El enlace de recuperación es inválido. Solicita un nuevo enlace.",
+          );
+          return;
+        }
+
         if (inactivo) {
           setAuthError("Tu usuario corporativo se encuentra inactivo. Contacta al administrador.");
         }
-        if (resetMode) {
+
+        if (code) {
+          const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+          if (!active) return;
+          if (exchangeError) {
+            setMode("forgot");
+            setAuthError(
+              "El enlace de recuperación es inválido o ha expirado. Solicita uno nuevo.",
+            );
+            return;
+          }
+          window.history.replaceState({}, "", "/login?mode=reset");
           setMode("reset");
+          setAuthError(null);
+          setAuthSuccess("Enlace verificado. Ingresa tu nueva contraseña corporativa.");
+          return;
         }
+
+        if (resetMode) {
+          const hasHashToken = hashParams.has("access_token");
+          const {
+            data: { user: resetUser },
+          } = await supabase.auth.getUser();
+          if (!active) return;
+          if (!resetUser && !hasHashToken) {
+            setMode("forgot");
+            setAuthError(
+              "Tu enlace de recuperación expiró o ya fue utilizado. Solicita uno nuevo.",
+            );
+            return;
+          }
+          setMode("reset");
+          return;
+        }
+
         const {
           data: { user },
         } = await supabase.auth.getUser();
-        if (!active || !user || resetMode) return;
+        if (!active || !user) return;
 
         const response = await fetch("/api/users/me", { cache: "no-store" });
         if (!active || !response.ok) return;
@@ -288,10 +346,21 @@ export function LoginForm() {
     try {
       const supabase = createSupabaseBrowserClient();
       const { error } = await supabase.auth.resetPasswordForEmail(trimmedEmail, {
-        redirectTo: `${window.location.origin}/login?mode=reset`,
+        redirectTo: getResetRedirectUrl(),
       });
       if (error) {
-        setAuthError("No se pudo enviar el correo de recuperación. Verifica tu correo corporativo.");
+        const lower = error.message.toLowerCase();
+        if (error.status === 429 || lower.includes("rate limit") || lower.includes("too many")) {
+          setAuthError(
+            "Se alcanzó el límite temporal de envío de correos (HTTP 429). Espera unos minutos antes de intentarlo nuevamente.",
+          );
+          return;
+        }
+        if (lower.includes("network") || lower.includes("fetch")) {
+          setAuthError("No se pudo conectar con el servicio de autenticación. Verifica tu conexión.");
+          return;
+        }
+        setAuthError("No se pudo procesar la solicitud de recuperación. Inténtalo nuevamente.");
         return;
       }
       setAuthSuccess(
@@ -323,13 +392,20 @@ export function LoginForm() {
       const supabase = createSupabaseBrowserClient();
       const { error } = await supabase.auth.updateUser({ password: newPassword });
       if (error) {
-        setAuthError("No se pudo actualizar la contraseña. Solicita un nuevo enlace.");
+        const lower = error.message.toLowerCase();
+        if (lower.includes("session") || lower.includes("expired") || lower.includes("jwt")) {
+          setAuthError("Tu sesión de recuperación expiró. Solicita un nuevo enlace.");
+        } else if (lower.includes("same_password") || lower.includes("different")) {
+          setAuthError("La nueva contraseña debe ser diferente a la contraseña anterior.");
+        } else {
+          setAuthError("No se pudo actualizar la contraseña. Solicita un nuevo enlace.");
+        }
         return;
       }
       setAuthSuccess("Contraseña actualizada correctamente. Redirigiendo a ATENEA...");
       window.location.assign("/");
     } catch {
-      setAuthError("Error inesperado al actualizar la contraseña.");
+      setAuthError("Error de conexión al actualizar la contraseña.");
     } finally {
       setIsSubmitting(false);
     }
