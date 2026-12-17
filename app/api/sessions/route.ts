@@ -20,11 +20,29 @@ export async function GET(request: Request): Promise<Response> {
   const rawLimit = Number(searchParams.get("limit") ?? "50");
   const limit = Number.isFinite(rawLimit) ? Math.min(100, Math.max(1, Math.trunc(rawLimit))) : 50;
 
+  const mine = searchParams.get("mine") === "true";
+
   if (!supabaseConfigured() && !supabaseAdminConfigured()) {
     return Response.json(
       { error: "supabase_unavailable", sessions: [] },
       { status: 503, headers: { "Cache-Control": "no-store" } },
     );
+  }
+
+  let authUserId: string | null = null;
+  if (mine && supabaseConfigured()) {
+    const serverClient = await createSupabaseServerClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await serverClient.auth.getUser();
+    if (authError || !user) {
+      return Response.json(
+        { error: "No autenticado.", sessions: [] },
+        { status: 401, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+    authUserId = user.id;
   }
 
   const supabase = supabaseAdminConfigured()
@@ -37,6 +55,9 @@ export async function GET(request: Request): Promise<Response> {
     .order("created_at", { ascending: false })
     .limit(limit);
 
+  if (mine && authUserId) {
+    query = query.or(`auth_user_id.eq.${authUserId},user_id.eq.${authUserId}`);
+  }
   if (academy && ALLOWED_ACADEMIES.has(academy)) {
     query = query.eq("academy", academy);
   }

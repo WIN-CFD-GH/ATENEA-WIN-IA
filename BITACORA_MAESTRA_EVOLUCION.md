@@ -742,3 +742,17 @@
   - `app/api/admin/personas/[id]/route.ts`
 - **Dependencia pendiente (RFC-0057-T5):** se mantiene registrada la validación en vivo de GPT hasta contar con cuota/saldo activo en `OPENAI_API_KEY` (`HTTP 429`).
 - **Pruebas:** `pnpm lint` (`0` errores, `0` advertencias), `pnpm typecheck` (`0` errores), `pnpm build` (exitoso).
+
+
+---
+
+## RFC-0057-T7 · Validación Heurística Integral
+
+- **Fecha:** 2026-12-17
+- **Estado de la tarea:** COMPLETADA Y VALIDADA
+- **Estado global RFC-0057:** **PENDIENTE DE CIERRE FINAL** (únicamente a la espera de validación GPT en vivo de RFC-0057-T5 tras resolver cuota `HTTP 429` de `OPENAI_API_KEY`).
+- **Informe heurístico:** `INFORME_VALIDACION_HEURISTICA_ATENEA.md` (10 principios de Jakob Nielsen sobre vistas Asesor, Supervisor y Administrador + auditoría de seguridad/RLS).
+- **Correcciones de severidad 3 aplicadas:**
+  - `app/mis-reportes/page.tsx` y `app/api/sessions/route.ts`: reemplazo de datos ficticios (`ADVISORS[0]` / `ATC_PRACTICE_SESSIONS[0]`) por consulta real `?mine=true` en `public.practice_sessions`.
+  - `lib/nav/app-nav.ts`: acceso directo en barra lateral a `/admin/evaluaciones` (Administrador) y `/evaluaciones` (Supervisor).
+- **Pruebas:** `pnpm lint` (`0` errores, `0` advertencias), `pnpm typecheck` (`0` errores), `pnpm build` (exitoso).

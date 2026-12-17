@@ -213,3 +213,12 @@
 - **Seguridad y auditoría:** `app/api/admin/scenarios/route.ts`, `app/api/admin/scenarios/[id]/route.ts`, `app/api/admin/personas/route.ts` y `app/api/admin/personas/[id]/route.ts` exigen sesión Supabase autenticada (`401`) + rol `administrador` activo (`403`) y registran auditoría en `admin_audit_logs`.
 - **Nota pendiente heredada (RFC-0057-T5):** se mantiene registrada la validación real de GPT en producción pendiente de saldo/cuota en `OPENAI_API_KEY` (`HTTP 429`).
 - **Validaciones:** `pnpm lint` (`0` errores, `0` advertencias), `pnpm typecheck` (`0` errores), `pnpm build` (exitoso, 62/62 páginas).
+
+
+### RFC-0057-T7 — Validación Heurística Integral
+- **Estado:** TAREA 7 COMPLETADA. (**RFC-0057 permanece abierto únicamente por la validación en vivo de GPT del RFC-0057-T5 debido a `HTTP 429` de cuota en `OPENAI_API_KEY`.**)
+- **Informe generado:** `INFORME_VALIDACION_HEURISTICA_ATENEA.md`.
+- **Correcciones severidad 3–4 aplicadas:**
+  - `app/mis-reportes/page.tsx` + `app/api/sessions/route.ts` (`?mine=true`): eliminación de datos mock (`ADVISORS[0]`) y conexión a sesiones reales en Supabase por usuario autenticado y academia.
+  - `lib/nav/app-nav.ts`: incorporación de `/admin/evaluaciones` (Administrador) y `/evaluaciones` (Supervisor) al menú lateral.
+- **Validaciones:** `pnpm lint` (`0` errores, `0` advertencias), `pnpm typecheck` (`0` errores), `pnpm build` (exitoso, `62/62` páginas).
