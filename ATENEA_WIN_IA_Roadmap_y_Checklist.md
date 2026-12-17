@@ -204,3 +204,12 @@
 - **APIs y Simuladores:** `app/api/evaluaciones/me/route.ts`, `app/api/admin/evaluaciones/route.ts`, `app/api/sessions/route.ts`, `lib/trainer/exam-client.ts`, `components/trainer/voice-session.tsx` y `components/trainer/atc-voice-session.tsx` (sin coaching en vivo, sin reinicios libres, registro de incidencias técnicas y autorización administrativa).
 - **Vistas actualizadas:** `app/evaluaciones/page.tsx` (Asesor y Supervisor) y `components/admin/exams-manager.tsx` + `app/admin/evaluaciones/page.tsx` (Administrador).
 - **Validaciones:** `pnpm lint` (`0` errores, `0` advertencias), `pnpm typecheck` (`0` errores), `pnpm build` (exitoso, 62/62 páginas).
+
+
+### RFC-0057-T6 — Persistencia real de Escenarios y Personas IA en Supabase
+- **Estado:** COMPLETADA Y VALIDADA (Prioridades 5 y 6 consolidadas).
+- **Auditoría y migración idempotente:** `20261217_rfc0057_t6_seed_scenarios_personas.sql` migró **12** Personas IA desde `data/ai-personas.json` (conservando las **5** existentes en `public.personas` → total **17**) y **8** escenarios faltantes desde `data/admin-scenarios.json` (conservando los **10** oficiales ATC en `public.scenarios` y omitiendo los **10** duplicados `atc-*` → total **18**).
+- **Repositorios sin `node:fs` productivo:** `lib/repositories/scenario-repository.ts` (`ScenarioRepository`) y `lib/repositories/persona-repository.ts` (`PersonaRepository`) operan directamente sobre `public.scenarios` y `public.personas` en Supabase.
+- **Seguridad y auditoría:** `app/api/admin/scenarios/route.ts`, `app/api/admin/scenarios/[id]/route.ts`, `app/api/admin/personas/route.ts` y `app/api/admin/personas/[id]/route.ts` exigen sesión Supabase autenticada (`401`) + rol `administrador` activo (`403`) y registran auditoría en `admin_audit_logs`.
+- **Nota pendiente heredada (RFC-0057-T5):** se mantiene registrada la validación real de GPT en producción pendiente de saldo/cuota en `OPENAI_API_KEY` (`HTTP 429`).
+- **Validaciones:** `pnpm lint` (`0` errores, `0` advertencias), `pnpm typecheck` (`0` errores), `pnpm build` (exitoso, 62/62 páginas).

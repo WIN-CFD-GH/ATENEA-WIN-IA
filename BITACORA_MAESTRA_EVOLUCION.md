@@ -719,3 +719,26 @@
   - `components/admin/exams-manager.tsx`
   - `app/admin/evaluaciones/page.tsx`
 - **Pruebas:** `pnpm lint` (`0` errores, `0` advertencias), `pnpm typecheck` (`0` errores), `pnpm build` (exitoso).
+
+
+---
+
+## RFC-0057-T6 · Persistencia Real de Escenarios y Personas IA en Supabase
+
+- **Fecha:** 2026-12-17
+- **Estado:** COMPLETADA Y VALIDADA
+- **Estado anterior:** `ScenarioRepository` y `PersonaRepository` delegaban en `scenarios-store.ts` / `personas-store.ts` con lectura/escritura local en `data/admin-scenarios.json` y `data/ai-personas.json` vía `node:fs`. En Supabase existían `10` escenarios oficiales ATC y `5` personas Comercial.
+- **Registros migrados y conservados:**
+  - `public.personas`: conservados `5` registros vigentes (`per-*`), migrados `12` perfiles desde `data/ai-personas.json` (`com-cliente-*` y `atc-cliente-*`) con `ON CONFLICT (id) DO NOTHING` → **`17` registros totales**.
+  - `public.scenarios`: conservados `10` escenarios oficiales ATC (`baja`, `cambio-plan`, `consulta-saldo`, `facturacion`, `informacion-general`, `queja-reclamo`, `soporte-tecnico`, `suspension-temporal`, `traslado`, `validacion-identidad`), omitidos `10` duplicados locales con prefijo `atc-*`, y migrados `8` escenarios faltantes (`com-per-*` y `atc-atc-facturacion-compleja*`) → **`18` registros totales**.
+- **Tablas utilizadas:** `public.scenarios`, `public.personas`, `public.admin_audit_logs`.
+- **Archivos modificados/creados:**
+  - `supabase/migrations/20261217_rfc0057_t6_seed_scenarios_personas.sql`
+  - `lib/repositories/scenario-repository.ts`
+  - `lib/repositories/persona-repository.ts`
+  - `app/api/admin/scenarios/route.ts`
+  - `app/api/admin/scenarios/[id]/route.ts`
+  - `app/api/admin/personas/route.ts`
+  - `app/api/admin/personas/[id]/route.ts`
+- **Dependencia pendiente (RFC-0057-T5):** se mantiene registrada la validación en vivo de GPT hasta contar con cuota/saldo activo en `OPENAI_API_KEY` (`HTTP 429`).
+- **Pruebas:** `pnpm lint` (`0` errores, `0` advertencias), `pnpm typecheck` (`0` errores), `pnpm build` (exitoso).
