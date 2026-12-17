@@ -107,6 +107,39 @@ function getResetRedirectUrl(): string {
   return "https://atenea-rp-ia.vercel.app/login?mode=reset";
 }
 
+const recoveryCodePromises = new Map<string, Promise<boolean>>();
+
+async function resolveRecoveryCodeOnce(
+  supabase: ReturnType<typeof createSupabaseBrowserClient>,
+  code: string,
+): Promise<boolean> {
+  const existingPromise = recoveryCodePromises.get(code);
+  if (existingPromise) {
+    return existingPromise;
+  }
+
+  const promise = (async () => {
+    // 1. Si createBrowserClient (detectSessionInUrl) ya intercambió el código, conservar esa sesión.
+    const {
+      data: { user: preUser },
+    } = await supabase.auth.getUser();
+    if (preUser) return true;
+
+    // 2. Intentar intercambio único del código PKCE.
+    const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+    if (!exchangeError) return true;
+
+    // 3. Ante carrera con auto-detección, verificar respuesta real de sesión antes de declarar inválido.
+    const {
+      data: { user: postUser },
+    } = await supabase.auth.getUser();
+    return Boolean(postUser);
+  })();
+
+  recoveryCodePromises.set(code, promise);
+  return promise;
+}
+
 function mapSupabaseAuthError(message: string): string {
   const normalized = message.toLowerCase();
   if (normalized.includes("invalid login credentials")) {
@@ -175,6 +208,8 @@ export function LoginForm() {
         const urlError = params.get("error") ?? hashParams.get("error");
         const urlErrorCode = params.get("error_code") ?? hashParams.get("error_code");
         const code = params.get("code");
+        const tokenHash = params.get("token_hash");
+        const otpType = params.get("type");
 
         if (urlError || urlErrorCode) {
           setMode("forgot");
@@ -191,14 +226,44 @@ export function LoginForm() {
         }
 
         if (code) {
-          const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+          const verified = await resolveRecoveryCodeOnce(supabase, code);
           if (!active) return;
-          if (exchangeError) {
+          if (!verified) {
             setMode("forgot");
             setAuthError(
               "El enlace de recuperación es inválido o ha expirado. Solicita uno nuevo.",
             );
             return;
+          }
+          window.history.replaceState({}, "", "/login?mode=reset");
+          setMode("reset");
+          setAuthError(null);
+          setAuthSuccess("Enlace verificado. Ingresa tu nueva contraseña corporativa.");
+          return;
+        }
+
+        if (tokenHash && otpType === "recovery") {
+          const {
+            data: { user: preUser },
+          } = await supabase.auth.getUser();
+          if (!preUser) {
+            const { error: otpError } = await supabase.auth.verifyOtp({
+              token_hash: tokenHash,
+              type: "recovery",
+            });
+            if (!active) return;
+            if (otpError) {
+              const {
+                data: { user: postUser },
+              } = await supabase.auth.getUser();
+              if (!postUser) {
+                setMode("forgot");
+                setAuthError(
+                  "El enlace de recuperación es inválido o ha expirado. Solicita uno nuevo.",
+                );
+                return;
+              }
+            }
           }
           window.history.replaceState({}, "", "/login?mode=reset");
           setMode("reset");

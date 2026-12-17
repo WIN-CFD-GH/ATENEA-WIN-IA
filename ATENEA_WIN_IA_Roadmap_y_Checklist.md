@@ -251,3 +251,10 @@
 - **Estado:** CÓDIGO PUBLICADO EN VERCEL (requiere actualizar `Site URL` y `Redirect URLs` en Supabase Dashboard → Authentication → URL Configuration).
 - **Causa raíz:** `Site URL` en Supabase apuntaba a `http://localhost:3000` sin `https://atenea-rp-ia.vercel.app/login?mode=reset` en `Redirect URLs`, y `LoginForm` no procesaba `exchangeCodeForSession(code)` ni errores `otp_expired` / `HTTP 429`.
 - **Corrección aplicada:** `components/auth/login-form.tsx` (`getResetRedirectUrl()`, `exchangeCodeForSession(code)`, manejo de `otp_expired` y `HTTP 429` sin filtrar cuentas).
+
+
+### RFC-0060A — Corrección del Procesamiento de Enlaces de Recuperación
+- **Estado:** COMPLETADA Y DESPLEGADA.
+- **Causa raíz:** `@supabase/ssr` (`createBrowserClient`) auto-intercambia `?code=...` mediante `detectSessionInUrl: true`; la llamada adicional incondicional a `exchangeCodeForSession(code)` en `LoginForm` consumía/colisionaba con ese intercambio único y mostraba falso positivo de enlace inválido/expirado aun cuando la sesión ya era válida.
+- **Corrección aplicada (`WIN-CFD-GH/ATENEA-WIN-IA` · `components/auth/login-form.tsx`):**
+  - `resolveRecoveryCodeOnce`: guarda promesa única por `code` (evita doble ejecución en StrictMode), verifica `getUser()` antes y después de `exchangeCodeForSession(code)`, soporta `token_hash` + `type=recovery`, limpia el código de la URL y habilita el formulario de nueva contraseña sin falsos negativos.

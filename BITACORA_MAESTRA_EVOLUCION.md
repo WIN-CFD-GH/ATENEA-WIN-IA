@@ -796,3 +796,13 @@
 - **Causa raíz:** `Site URL` en Supabase (`http://localhost:3000`) sin `https://atenea-rp-ia.vercel.app/login?mode=reset` en `Redirect URLs`, más ausencia de `exchangeCodeForSession(code)` y manejo de `otp_expired` / `HTTP 429` en `components/auth/login-form.tsx`.
 - **Archivos modificados:** `components/auth/login-form.tsx`, `ATENEA_WIN_IA_Roadmap_y_Checklist.md`, `BITACORA_MAESTRA_EVOLUCION.md`.
 - **Configuración requerida en Supabase Dashboard:** `Site URL = https://atenea-rp-ia.vercel.app` y `Redirect URLs` con `https://atenea-rp-ia.vercel.app/login?mode=reset` y `https://atenea-rp-ia.vercel.app/**`.
+
+
+---
+
+## RFC-0060A · Corrección del Procesamiento de Enlaces de Recuperación Supabase
+
+- **Fecha:** 2026-12-17
+- **Causa raíz:** Doble intento de intercambio del parámetro PKCE `?code=` entre `createBrowserClient` (`detectSessionInUrl`) / StrictMode y `exchangeCodeForSession(code)` en `components/auth/login-form.tsx`, provocando error de código ya consumido aunque la sesión ya estuviera creada.
+- **Corrección aplicada:** Implementado `resolveRecoveryCodeOnce()` con deduplicación por `code`, verificación previa y posterior con `supabase.auth.getUser()`, soporte `verifyOtp` para `token_hash` (`type=recovery`) y limpieza de URL hacia `/login?mode=reset`.
+- **Archivos modificados:** `components/auth/login-form.tsx`, `ATENEA_WIN_IA_Roadmap_y_Checklist.md`, `BITACORA_MAESTRA_EVOLUCION.md`.
