@@ -1,5 +1,5 @@
+import { canAccessAcademy, type AcademyId } from "@/lib/auth/academies";
 import type { RoleId } from "@/lib/auth/roles";
-import type { AcademySlug } from "@/lib/domain/academies";
 
 /**
  * The sidebar as data. The sidebar is a client component, so each entry names
@@ -42,7 +42,8 @@ export type AppNavItem = {
   icon: NavIconKey;
   section: NavSection;
   roles: readonly RoleId[];
-  academy?: AcademySlug;
+  /** Optional academy segregation tag (RFC-0046). */
+  academy?: AcademyId;
 };
 
 export const NAV_SECTIONS: readonly NavSection[] = [
@@ -82,7 +83,7 @@ export const APP_NAV_ITEMS: readonly AppNavItem[] = [
     roles: ["supervisor"],
   },
 
-  // Academias (Comercial + ATC) — segregadas por academia habilitada (RFC-0046)
+  // Academias (Comercial + ATC) — segregadas por academiasHabilitadas (RFC-0046)
   {
     key: "trainer",
     href: "/entrenador",
@@ -136,14 +137,6 @@ export const APP_NAV_ITEMS: readonly AppNavItem[] = [
     icon: "certifications",
     section: "advisor",
     roles: [],
-  },
-  {
-    key: "evaluaciones",
-    href: "/evaluaciones",
-    label: "Evaluaciones",
-    icon: "assignments",
-    section: "advisor",
-    roles: ["asesor"],
   },
 
   // Seguimiento (Supervisor)
@@ -324,8 +317,17 @@ export const APP_NAV_ITEMS: readonly AppNavItem[] = [
 /** The id of the page column, made inert while the narrow-screen drawer is open. */
 export const APP_CONTENT_ID = "app-content";
 
-export function getNavItemsForRole(role: RoleId): AppNavItem[] {
-  return APP_NAV_ITEMS.filter((item) => item.roles.includes(role));
+export function getNavItemsForRole(
+  role: RoleId,
+  academiasHabilitadas?: readonly AcademyId[],
+): AppNavItem[] {
+  return APP_NAV_ITEMS.filter((item) => {
+    if (!item.roles.includes(role)) return false;
+    if (item.academy) {
+      return canAccessAcademy(academiasHabilitadas, item.academy, role);
+    }
+    return true;
+  });
 }
 
 function matches(pathname: string, href: string): boolean {
