@@ -770,3 +770,19 @@
 - **Incidencia detectada y resuelta durante la creación:** el trigger automático de `auth.users` creó inicialmente los registros en `public.users` con `rol = 'Asesor'` y `academias_habilitadas = ['atc']`; se actualizó explícitamente a `rol = 'Administrador'` y las 5 academias corporativas, verificando el resultado final y sin alterar otros usuarios.
 - **Archivos modificados:** `app/primer-ingreso/page.tsx` (configuración de contraseña individual en primer ingreso manteniendo rol/academia en solo lectura).
 - **Pruebas:** `pnpm lint` (`0` errores, `0` advertencias), `pnpm typecheck` (`0` errores), `pnpm build` (exitoso).
+
+
+---
+
+## RFC-0059 · Corrección de Acceso de Administradores en Supabase Auth
+
+- **Fecha:** 2026-12-17
+- **Usuarios afectados:** `ksantos@win.pe` (`a952249b-5542-42bf-8ce1-b33b4b541986`) y `rvargasc@win.pe` (`15da0a25-1b29-4489-9488-b21e78057fe1`).
+- **Causa raíz:**
+  1. Ambos registros en `auth.users` figuraban con `email_confirmed = true` y `banned_until = null`, pero `has_password = false` (`last_sign_in_at = null`), provocando rechazo `"Invalid login credentials"` al intentar ingresar con contraseña.
+  2. El enlace enviado previamente redirigía a `/primer-ingreso`, mientras que en producción (`WIN-CFD-GH/ATENEA-WIN-IA`) el restablecimiento de contraseña y captura de primer ingreso operan en `/login?mode=reset` (`components/auth/login-form.tsx`).
+  3. Un reenvío inmediato de recuperación dentro de la ventana de 1 hora (`recovery_sent_at = 15:12 UTC`) alcanzó el límite `HTTP 429` del SMTP integrado de Supabase.
+- **Pruebas realizadas:**
+  - Inspección SQL en `auth.users` y `public.users`: confirmados `rol = 'Administrador'`, `estado = 'Activo'`, `auth_user_id` consistente y cero alteraciones a otros usuarios.
+  - Verificación en producción: `https://atenea-rp-ia.vercel.app/login?mode=reset` → `HTTP 200`; `LoginForm` verificado con manejo seguro de errores y `resetPasswordForEmail` hacia `${window.location.origin}/login?mode=reset`.
+- **Estado final:** Flujo `/login?mode=reset` operativo en producción. Cada administrador debe usar **"¿Olvidaste tu contraseña?"** en `https://atenea-rp-ia.vercel.app/login` (pasada la ventana de cooldown SMTP de 1 hora desde `15:12 UTC`, es decir, a partir de las `11:13` hora local) para establecer su contraseña individual y completar su primer ingreso. Sin contraseñas registradas.

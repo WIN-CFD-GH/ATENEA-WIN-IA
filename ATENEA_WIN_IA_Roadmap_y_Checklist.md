@@ -233,3 +233,15 @@
 - **Activación segura:** correos individuales enviados vía Supabase Auth (`POST /auth/v1/recover`, `HTTP 200`) hacia `https://atenea-rp-ia.vercel.app/primer-ingreso`, sin contraseñas en código, base de datos ni documentación.
 - **Mejora en `/primer-ingreso` (`app/primer-ingreso/page.tsx`):** soporte para establecer contraseña individual (`supabase.auth.updateUser({ password })`) junto al perfil corporativo en solo lectura para rol/academia.
 - **Validaciones:** `pnpm lint` (`0` errores, `0` advertencias), `pnpm typecheck` (`0` errores), `pnpm build` (exitoso, `62/62` páginas).
+
+
+### RFC-0059 — Corrección de Acceso de Administradores en Supabase Auth
+- **Estado:** DIAGNOSTICADA Y CONFIGURADA (pendiente de que `ksantos@win.pe` y `rvargasc@win.pe` establezcan su contraseña individual en `https://atenea-rp-ia.vercel.app/login?mode=reset`).
+- **Causa raíz:**
+  1. Ambos usuarios tenían `has_password = false` (`encrypted_password` vacío) en `auth.users` al haber sido aprovisionados sin contraseña fija, por lo que al intentar iniciar sesión con contraseña Supabase Auth devolvía `"Invalid login credentials"`.
+  2. La redirección previa apuntaba a `/primer-ingreso`, ruta inexistente en el repositorio productivo `WIN-CFD-GH/ATENEA-WIN-IA`, donde el flujo de restablecimiento y primer ingreso reside en `/login?mode=reset` (`LoginForm`).
+  3. Al reintentar `POST /auth/v1/recover` dentro de la misma hora desde el envío inicial (`15:12 UTC`), el SMTP integrado de Supabase respondió `HTTP 429` (límite horario de envíos).
+- **Corrección y validaciones:**
+  - Verificado en `auth.users` y `public.users`: `ksantos@win.pe` (`a952249b-5542-42bf-8ce1-b33b4b541986`) y `rvargasc@win.pe` (`15da0a25-1b29-4489-9488-b21e78057fe1`) tienen `email_confirmed = true`, `banned_until = null`, `rol = 'Administrador'`, `estado = 'Activo'` y las 5 academias habilitadas; no se alteraron otras cuentas ni evaluaciones históricas.
+  - Verificado en producción: `https://atenea-rp-ia.vercel.app/login?mode=reset` responde `HTTP 200` y `LoginForm` ya implementa `"Olvidé mi contraseña"`, modo `reset` (`updateUser({ password })`), modo `first-login` y mensajes de error sin filtrar existencia de cuentas.
+  - No se requirieron cambios de código en `ATENEA-WIN-IA`.
