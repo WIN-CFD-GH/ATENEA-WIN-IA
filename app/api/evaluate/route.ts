@@ -51,7 +51,13 @@ export async function POST(request: Request): Promise<Response> {
     // Status and failure kind only: never the key, the request or an upstream body.
     console.error(`[evaluate] evaluator failed: ${failure}${status === undefined ? "" : ` (${status})`}`);
     const message =
-      failure === "timeout" ? "El evaluador IA tardó demasiado en responder." : "No se pudo obtener la evaluación del evaluador IA.";
-    return errorResponse(502, "evaluator_upstream", message);
+      status === 429
+        ? "Límite de consumo o cuota de OpenAI alcanzado (HTTP 429). Verifica la facturación de OPENAI_API_KEY."
+        : status === 401 || status === 403
+          ? "La clave OPENAI_API_KEY no es válida o no tiene permisos."
+          : failure === "timeout"
+            ? "El evaluador IA tardó demasiado en responder."
+            : "No se pudo obtener la evaluación del evaluador IA.";
+    return errorResponse(status === 429 ? 429 : 502, "evaluator_upstream", message);
   }
 }

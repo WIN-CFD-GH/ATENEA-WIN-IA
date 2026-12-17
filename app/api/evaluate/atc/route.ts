@@ -78,7 +78,16 @@ export async function POST(request: Request): Promise<Response> {
       return errorResponse(503, "evaluator_unavailable", "El evaluador IA no está configurado en este entorno.");
     }
     const failure = error instanceof EvaluatorError ? error.failure : "unexpected";
-    const message = failure === "timeout" ? "El evaluador IA tardó demasiado en responder." : "No se pudo obtener la evaluación ATC.";
-    return errorResponse(502, "evaluator_upstream", message);
+    const status = error instanceof EvaluatorError ? error.status : undefined;
+    console.error(`[evaluate/atc] evaluator failed: ${failure}${status === undefined ? "" : ` (${status})`}`);
+    const message =
+      status === 429
+        ? "Límite de consumo o cuota de OpenAI alcanzado (HTTP 429). Verifica la facturación de OPENAI_API_KEY."
+        : status === 401 || status === 403
+          ? "La clave OPENAI_API_KEY no es válida o no tiene permisos."
+          : failure === "timeout"
+            ? "El evaluador IA tardó demasiado en responder."
+            : "No se pudo obtener la evaluación ATC.";
+    return errorResponse(status === 429 ? 429 : 502, "evaluator_upstream", message);
   }
 }
