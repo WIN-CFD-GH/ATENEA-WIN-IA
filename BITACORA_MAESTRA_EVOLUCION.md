@@ -817,3 +817,20 @@
 - **Pruebas realizadas:**
   - Prueba unitaria controlada sobre `extractVerifiableCooldownSeconds` y `formatCountdownMmSs` (`retryAfter: 299` → `04:59`; mensaje `"after 45 seconds"` → `45`; mensaje sin tiempo `"Email rate limit exceeded"` → `null`).
   - `pnpm lint` (`0` errores, `0` advertencias), `pnpm typecheck` (`0` errores), compilación en Vercel `READY`.
+
+
+---
+
+## RFC-0061 · Validación Final de Autenticación Corporativa
+
+- **Fecha:** 2026-12-17
+- **Usuarios verificados:**
+  - `jleoni@win.pe`: `Administrador`, `Activo`, `has_password = true`, `primer_ingreso_completado = true`, `last_sign_in_at = 2026-12-17T20:26:55Z`.
+  - `ksantos@win.pe` y `rvargasc@win.pe`: `Administrador`, `Activo`, `email_confirmed = true`, `has_password = false`, `last_sign_in_at = null` (pendiente primer ingreso real).
+  - Resto de cuentas intactas (`10` Administradores activos, `40` Asesores activos).
+- **Incidencias cerradas:** `RFC-0060`, `RFC-0060A`, `RFC-0060B` y refuerzo `401` en `lib/admin/users-auth.ts` para `/api/admin/usuarios/*`.
+- **Incidencias pendientes:**
+  - `RFC-0059`: confirmación de primer ingreso real de `ksantos@win.pe` y `rvargasc@win.pe`.
+  - `RFC-0057-T5`: **VALIDACIÓN GPT PENDIENTE POR HTTP 429 OPENAI** (cuota/facturación `OPENAI_API_KEY`, independiente del límite SMTP de Supabase).
+- **Siguiente prioridad:** **Prioridad 8 — Coaching Contextual**.
+- **Pruebas:** `pnpm lint` (`0` errores), `pnpm typecheck` (`0` errores), `pnpm build` (`62/62` páginas), despliegue Vercel `READY`.

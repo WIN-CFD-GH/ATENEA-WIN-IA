@@ -265,3 +265,16 @@
 - **Causa de la mejora:** Ante `HTTP 429` en `resetPasswordForEmail()`, ATENEA mostraba un mensaje genérico sin contador ni control de reintentos.
 - **Archivos creados/modificados:** `lib/auth/recovery-cooldown.ts` y `components/auth/login-form.tsx` (en `WIN-CFD-GH/ATENEA-WIN-IA`).
 - **Comportamiento:** extrae únicamente tiempos de espera verificables (`retryAfter` o segundos/minutos explícitos), actualiza contador `MM:SS` cada segundo basado en timestamp de finalización persistido en `localStorage` (`atenea.recoveryCooldownUntilMs`, sin datos sensibles), deshabilita el botón mostrando `"Espera MM:SS"`, y si Supabase no entrega tiempo verificable informa `"Supabase ha limitado temporalmente las solicitudes. El tiempo exacto de espera no está disponible."` sin inventar estimaciones ni bloquear indefinidamente.
+
+
+### RFC-0061 — Validación Final de Autenticación Corporativa y Cierre de Incidencias
+- **Estado:** VALIDACIÓN COMPLETADA.
+- **Incidencias cerradas:** `RFC-0060` (redirección producción), `RFC-0060A` (procesamiento PKCE único), `RFC-0060B` (contador regresivo `HTTP 429`) y cierre de sesión estricta `401` en `lib/admin/users-auth.ts` (`/api/admin/usuarios/*`).
+- **Administradores verificados (`auth.users` + `public.users`):**
+  - `jleoni@win.pe`: `Administrador`, `Activo`, `email_confirmed = true`, `has_password = true`, `primer_ingreso_completado = true`, `last_sign_in_at = 2026-12-17T20:26:55Z` (**acceso validado**).
+  - `ksantos@win.pe` y `rvargasc@win.pe`: `Administrador`, `Activo`, `email_confirmed = true`, `has_password = false`, `last_sign_in_at = null` (**pendiente** primer ingreso/definición de contraseña en `/login` — `RFC-0059` permanece abierto hasta su confirmación real).
+- **Cuentas corporativas intactas:** `10` Administradores activos, `40` Asesores activos; RLS habilitado y rutas protegidas (`307` / `401` sin sesión).
+- **Validaciones técnicas:** `pnpm lint` (`0` errores, `0` advertencias), `pnpm typecheck` (`0` errores), `pnpm build` (exitoso, `62/62` páginas).
+- **Bloqueos / Siguiente prioridad:**
+  - `RFC-0057-T5`: **VALIDACIÓN GPT PENDIENTE POR HTTP 429 OPENAI** (cuota/facturación `OPENAI_API_KEY`, independiente del límite SMTP de Supabase).
+  - Siguiente prioridad del roadmap oficial: **Prioridad 8 — Coaching Contextual**.

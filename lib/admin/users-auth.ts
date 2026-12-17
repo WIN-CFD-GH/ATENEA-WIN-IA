@@ -75,8 +75,22 @@ export async function requireAdminDatabaseAccess(request: Request): Promise<Admi
           db,
         };
       }
+
+      return {
+        ok: false,
+        response: Response.json(
+          { error: "No autenticado." },
+          { status: 401, headers: { "Cache-Control": "no-store" } },
+        ),
+      };
     } catch {
-      // Fall through to requireAdmin check below.
+      return {
+        ok: false,
+        response: Response.json(
+          { error: "No autenticado." },
+          { status: 401, headers: { "Cache-Control": "no-store" } },
+        ),
+      };
     }
   }
 
