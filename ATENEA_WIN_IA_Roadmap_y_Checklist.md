@@ -222,3 +222,14 @@
   - `app/mis-reportes/page.tsx` + `app/api/sessions/route.ts` (`?mine=true`): eliminación de datos mock (`ADVISORS[0]`) y conexión a sesiones reales en Supabase por usuario autenticado y academia.
   - `lib/nav/app-nav.ts`: incorporación de `/admin/evaluaciones` (Administrador) y `/evaluaciones` (Supervisor) al menú lateral.
 - **Validaciones:** `pnpm lint` (`0` errores, `0` advertencias), `pnpm typecheck` (`0` errores), `pnpm build` (exitoso, `62/62` páginas).
+
+
+### RFC-0058 — Creación de Administradores Corporativos en Supabase
+- **Estado:** COMPLETADA Y VALIDADA.
+- **Cuentas habilitadas (Supabase Auth + `public.users`):**
+  - `ksantos@win.pe` (`auth_user_id`: `a952249b-5542-42bf-8ce1-b33b4b541986`)
+  - `rvargasc@win.pe` (`auth_user_id`: `15da0a25-1b29-4489-9488-b21e78057fe1`)
+- **Configuración aplicada:** `rol = Administrador`, `estado = Activo`, `academias_habilitadas = ["comercial", "atc", "fidelizaciones", "reclamos", "atencion-tecnologica"]`, `primer_ingreso_completado = false`, auditoría en `admin_audit_logs` (`create_corporate_admin`).
+- **Activación segura:** correos individuales enviados vía Supabase Auth (`POST /auth/v1/recover`, `HTTP 200`) hacia `https://atenea-rp-ia.vercel.app/primer-ingreso`, sin contraseñas en código, base de datos ni documentación.
+- **Mejora en `/primer-ingreso` (`app/primer-ingreso/page.tsx`):** soporte para establecer contraseña individual (`supabase.auth.updateUser({ password })`) junto al perfil corporativo en solo lectura para rol/academia.
+- **Validaciones:** `pnpm lint` (`0` errores, `0` advertencias), `pnpm typecheck` (`0` errores), `pnpm build` (exitoso, `62/62` páginas).

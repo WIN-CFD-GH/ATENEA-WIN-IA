@@ -756,3 +756,17 @@
   - `app/mis-reportes/page.tsx` y `app/api/sessions/route.ts`: reemplazo de datos ficticios (`ADVISORS[0]` / `ATC_PRACTICE_SESSIONS[0]`) por consulta real `?mine=true` en `public.practice_sessions`.
   - `lib/nav/app-nav.ts`: acceso directo en barra lateral a `/admin/evaluaciones` (Administrador) y `/evaluaciones` (Supervisor).
 - **Pruebas:** `pnpm lint` (`0` errores, `0` advertencias), `pnpm typecheck` (`0` errores), `pnpm build` (exitoso).
+
+
+---
+
+## RFC-0058 · Creación de Administradores Corporativos en Supabase
+
+- **Fecha:** 2026-12-17
+- **Estado:** COMPLETADA Y VALIDADA
+- **Correos habilitados:**
+  - `ksantos@win.pe` (`auth_user_id`: `a952249b-5542-42bf-8ce1-b33b4b541986`) — Rol: `Administrador`, Estado: `Activo`, Activación: correo individual Supabase Auth enviado (`HTTP 200`).
+  - `rvargasc@win.pe` (`auth_user_id`: `15da0a25-1b29-4489-9488-b21e78057fe1`) — Rol: `Administrador`, Estado: `Activo`, Activación: correo individual Supabase Auth enviado (`HTTP 200`).
+- **Incidencia detectada y resuelta durante la creación:** el trigger automático de `auth.users` creó inicialmente los registros en `public.users` con `rol = 'Asesor'` y `academias_habilitadas = ['atc']`; se actualizó explícitamente a `rol = 'Administrador'` y las 5 academias corporativas, verificando el resultado final y sin alterar otros usuarios.
+- **Archivos modificados:** `app/primer-ingreso/page.tsx` (configuración de contraseña individual en primer ingreso manteniendo rol/academia en solo lectura).
+- **Pruebas:** `pnpm lint` (`0` errores, `0` advertencias), `pnpm typecheck` (`0` errores), `pnpm build` (exitoso).
