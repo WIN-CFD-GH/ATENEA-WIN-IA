@@ -278,3 +278,10 @@
 - **Bloqueos / Siguiente prioridad:**
   - `RFC-0057-T5`: **VALIDACIÓN GPT PENDIENTE POR HTTP 429 OPENAI** (cuota/facturación `OPENAI_API_KEY`, independiente del límite SMTP de Supabase).
   - Siguiente prioridad del roadmap oficial: **Prioridad 8 — Coaching Contextual**.
+
+
+### RFC-0064 — Configuración de Acceso de Administradores
+- **Estado:** COMPLETADA Y VALIDADA.
+- **Usuarios configurados:** `ksantos@win.pe` y `rvargasc@win.pe` (`rol = Administrador`, `estado = Activo`, `email_confirmed = true`, `has_password = true`, `must_change_password = true`, auditoría en `admin_audit_logs`).
+- **Cambio obligatorio de contraseña temporal:** implementado en `components/auth/login-form.tsx` y `proxy.ts` (`must_change_password === true` redirige obligatoriamente a `/login?mode=reset` hasta definir contraseña individual, sin permitir modificar el rol).
+- **Validaciones:** Supabase Auth aceptó las credenciales de ambas cuentas con `must_change_password = true`; sin contraseñas en código, GitHub ni documentación; resto de cuentas corporativas intactas.

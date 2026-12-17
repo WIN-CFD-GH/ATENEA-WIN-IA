@@ -834,3 +834,14 @@
   - `RFC-0057-T5`: **VALIDACIÓN GPT PENDIENTE POR HTTP 429 OPENAI** (cuota/facturación `OPENAI_API_KEY`, independiente del límite SMTP de Supabase).
 - **Siguiente prioridad:** **Prioridad 8 — Coaching Contextual**.
 - **Pruebas:** `pnpm lint` (`0` errores), `pnpm typecheck` (`0` errores), `pnpm build` (`62/62` páginas), despliegue Vercel `READY`.
+
+
+---
+
+## RFC-0064 · Configuración de Acceso de Administradores
+
+- **Fecha:** 2026-12-17
+- **Usuarios configurados:** `ksantos@win.pe` (`a952249b-5542-42bf-8ce1-b33b4b541986`) y `rvargasc@win.pe` (`15da0a25-1b29-4489-9488-b21e78057fe1`).
+- **Estado de autenticación:** `has_password = true`, `email_confirmed = true`, `rol = Administrador`, `estado = Activo`, `must_change_password = true`, evento `set_temporary_admin_password` registrado en `public.admin_audit_logs`.
+- **Cambio obligatorio en primer ingreso:** `components/auth/login-form.tsx` y `proxy.ts` fuerzan `/login?mode=reset` cuando `must_change_password === true` y limpian la bandera al guardar la contraseña individual.
+- **Validaciones:** autenticación verificada contra Supabase Auth (`auth=OK`, `must_change=True`) para ambas cuentas sin exponer credenciales ni alterar otros usuarios.

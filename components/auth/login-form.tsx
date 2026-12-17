@@ -379,13 +379,22 @@ export function LoginForm() {
     setIsSubmitting(true);
     try {
       const supabase = createSupabaseBrowserClient();
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data: signInData, error } = await supabase.auth.signInWithPassword({
         email: trimmedEmail,
         password,
       });
 
       if (error) {
         setAuthError(mapSupabaseAuthError(error.message));
+        return;
+      }
+
+      if (signInData.user?.user_metadata?.must_change_password === true) {
+        setMode("reset");
+        setAuthError(null);
+        setAuthSuccess(
+          "Tu cuenta utiliza una contraseña temporal. Establece una contraseña individual para continuar.",
+        );
         return;
       }
 
@@ -513,7 +522,10 @@ export function LoginForm() {
     setIsSubmitting(true);
     try {
       const supabase = createSupabaseBrowserClient();
-      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      const { error } = await supabase.auth.updateUser({
+        password: newPassword,
+        data: { must_change_password: false },
+      });
       if (error) {
         const lower = error.message.toLowerCase();
         if (lower.includes("session") || lower.includes("expired") || lower.includes("jwt")) {

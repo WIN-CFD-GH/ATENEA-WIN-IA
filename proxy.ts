@@ -78,6 +78,10 @@ export async function proxy(request: NextRequest) {
   }
 
   if (user && !isLoginPath) {
+    if (user.user_metadata?.must_change_password === true) {
+      return buildNoStoreRedirect(request, response, "/login", "?mode=reset");
+    }
+
     const profileClient = supabaseAdminConfigured()
       ? createSupabaseAdminClient()
       : supabase;
