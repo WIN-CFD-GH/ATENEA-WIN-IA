@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { requestCoachTip } from "@/lib/coach/client";
-import type { CoachResponse, CoachTurn } from "@/lib/coach/types";
+import type { CoachMode, CoachResponse, CoachTurn } from "@/lib/coach/types";
 
 // ------------------------------------------------------------ coaching mode
 
@@ -76,10 +76,16 @@ const INITIAL: LiveCoachState = { status: "idle", tip: null, roundTripMs: null }
  */
 export function useLiveCoach({
   personaId,
+  scenarioId,
+  academy,
+  mode,
   enabled,
   getTurns,
 }: {
   personaId: string;
+  scenarioId?: string;
+  academy?: string;
+  mode?: CoachMode;
   /** Coaching mode on AND the call is live. */
   enabled: boolean;
   getTurns: () => readonly CoachTurn[];
@@ -116,7 +122,7 @@ export function useLiveCoach({
     const sequence = ++sequenceRef.current;
     setState((current) => ({ ...current, status: "loading" }));
 
-    const result = await requestCoachTip(personaId, getTurns(), controller.signal);
+    const result = await requestCoachTip(personaId, getTurns(), controller.signal, { scenarioId, academy, mode });
     if (sequence !== sequenceRef.current || !enabledRef.current) return;
     controllerRef.current = null;
     if (result.ok) {
@@ -130,7 +136,7 @@ export function useLiveCoach({
     if (result.reason === "aborted") return;
     if (result.reason === "unavailable") unavailableRef.current = true;
     setState((current) => ({ ...current, status: result.reason === "unavailable" ? "unavailable" : "error" }));
-  }, [getTurns, personaId]);
+  }, [academy, getTurns, mode, personaId, scenarioId]);
 
   const onProspectTurn = useCallback(() => {
     if (!enabledRef.current || unavailableRef.current) return;

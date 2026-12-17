@@ -258,7 +258,7 @@ function AtcVoiceSessionInner({ scenario, voiceReady, voiceLabel, exampleReportI
 
   const requestCoachTip = useCallback(
     async (currentTurns: readonly LiveTurn[]) => {
-      if (!coachingOn || phaseRef.current !== "live" || currentTurns.length === 0) return;
+      if (!effectiveCoachingOn || phaseRef.current !== "live" || currentTurns.length === 0) return;
       setCoachLoading(true);
       setCoachError(null);
       try {
@@ -267,6 +267,8 @@ function AtcVoiceSessionInner({ scenario, voiceReady, voiceLabel, exampleReportI
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             scenarioId: scenario.id,
+            academy,
+            mode: practiceMode,
             turns: currentTurns.map((t) => ({ role: t.role === "advisor" ? "advisor" : "customer", text: t.text })),
           }),
         });
@@ -286,7 +288,7 @@ function AtcVoiceSessionInner({ scenario, voiceReady, voiceLabel, exampleReportI
         setCoachLoading(false);
       }
     },
-    [coachingOn, scenario.id],
+    [academy, effectiveCoachingOn, practiceMode, scenario.id],
   );
 
   const finalizeReport = useCallback(

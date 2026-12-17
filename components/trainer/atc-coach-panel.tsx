@@ -75,8 +75,15 @@ export function AtcCoachPanel({
               </Badge>
             ) : null}
             <Badge tone="neutral">{ATC_RUBRIC_BY_ID[tip.primary.criterionId].shortLabel}</Badge>
+            <Badge tone="info" title={tip.aiNotice ?? tip.model}>
+              {tip.source === "rules" ? "Reglas ATC" : "IA + Reglas"}
+            </Badge>
             {loading ? <LoaderCircle aria-hidden="true" className="size-3.5 animate-spin text-ink-muted" /> : null}
           </div>
+
+          {tip.aiNotice ? (
+            <p className="text-micro text-ink-muted">{tip.aiNotice}</p>
+          ) : null}
 
           <div className="rounded-md border border-border bg-surface-subtle p-sm">
             <div className="flex items-center gap-2xs font-medium text-ink">

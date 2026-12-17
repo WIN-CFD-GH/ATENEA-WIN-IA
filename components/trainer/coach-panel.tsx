@@ -93,11 +93,19 @@ function TipView({
           tone="info"
           icon={<Zap aria-hidden="true" className="size-3" />}
           className="ml-auto"
-          title={roundTripMs === null ? undefined : `Ida y vuelta desde el navegador: ${roundTripMs} ms · ${tip.model}`}
+          title={
+            tip.aiNotice ??
+            (roundTripMs === null ? tip.model : `Ida y vuelta desde el navegador: ${roundTripMs} ms · ${tip.model}`)
+          }
         >
-          Decisions · <span className="tabular-nums">{tip.latencyMs} ms</span>
+          {tip.source === "rules" ? "Reglas oficiales" : "IA + Reglas"} ·{" "}
+          <span className="tabular-nums">{tip.latencyMs} ms</span>
         </Badge>
       </div>
+
+      {tip.aiNotice ? (
+        <p className="text-micro text-ink-muted">{tip.aiNotice}</p>
+      ) : null}
 
       <PrimaryCard key={tip.primary.id} card={tip.primary} adaptedLine={adaptedLine} />
 

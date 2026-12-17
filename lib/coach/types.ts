@@ -95,7 +95,27 @@ export type CoachRole = "advisor" | "customer";
 
 export type CoachTurn = { role: CoachRole; text: string };
 
-export type CoachRequest = { personaId: string; turns: CoachTurn[] };
+export type CoachMode = "training" | "exam";
+
+export type CoachSource = "ai" | "rules";
+
+export type CoachAiStatus = "available" | "unconfigured" | "rate_limited" | "unavailable";
+
+export type CoachContextSummary = {
+  academy: string;
+  academyLabel: string;
+  scenarioName?: string;
+  personaName?: string;
+  difficulty?: string;
+};
+
+export type CoachRequest = {
+  personaId: string;
+  turns: CoachTurn[];
+  scenarioId?: string;
+  academy?: string;
+  mode?: CoachMode;
+};
 
 export const COACH_LIMITS = {
   maxTurns: 40,
@@ -115,9 +135,13 @@ export type CoachResponse = {
     interest: number | null;
     missing: CoachMissingStep[];
   };
-  /** Time spent in the Decisions call, measured on the server. */
+  /** Time spent in the classifier call, measured on the server. */
   latencyMs: number;
   model: string;
+  source?: CoachSource;
+  aiStatus?: CoachAiStatus;
+  aiNotice?: string;
+  context?: CoachContextSummary;
 };
 
 export type CoachErrorCode = "invalid_request" | "coach_unavailable" | "coach_upstream";

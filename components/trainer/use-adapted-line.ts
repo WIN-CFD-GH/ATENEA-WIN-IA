@@ -42,7 +42,9 @@ export function useAdaptedLine({
   const sequenceRef = useRef(0);
 
   useEffect(() => {
-    if (!enabled || tip === null) return;
+    if (!enabled || tip === null || tip.source === "rules" || (tip.aiStatus !== undefined && tip.aiStatus !== "available")) {
+      return;
+    }
     const sequence = ++sequenceRef.current;
     const controller = new AbortController();
     const current = (): boolean => sequence === sequenceRef.current && !controller.signal.aborted;

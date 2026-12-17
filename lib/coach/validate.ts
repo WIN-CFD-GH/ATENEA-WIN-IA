@@ -1,4 +1,4 @@
-import { COACH_LIMITS, type CoachRequest, type CoachTurn } from "./types";
+import { COACH_LIMITS, type CoachMode, type CoachRequest, type CoachTurn } from "./types";
 
 /** Hand-written runtime guard for `POST /api/coach`. Persona ids are checked against the allowlist by the route. */
 
@@ -8,9 +8,20 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function optionalString(value: unknown, maxLen: number): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  if (trimmed === "" || trimmed.length > maxLen) return undefined;
+  return trimmed;
+}
+
+function optionalMode(value: unknown): CoachMode | undefined {
+  return value === "exam" || value === "training" ? value : undefined;
+}
+
 export function checkCoachRequest(body: unknown): CoachRequestCheck {
   if (!isRecord(body)) return { ok: false, message: "Se esperaba un objeto JSON con «personaId» y «turns»." };
-  const { personaId, turns } = body;
+  const { personaId, turns, scenarioId, academy, mode } = body;
   if (typeof personaId !== "string" || personaId === "" || personaId.length > COACH_LIMITS.maxPersonaIdChars) {
     return { ok: false, message: "«personaId» debe ser un identificador de persona." };
   }
@@ -37,7 +48,16 @@ export function checkCoachRequest(body: unknown): CoachRequestCheck {
   if (chars > COACH_LIMITS.maxChars) {
     return { ok: false, message: `La transcripción supera los ${COACH_LIMITS.maxChars} caracteres.` };
   }
-  return { ok: true, request: { personaId, turns: clean } };
+  return {
+    ok: true,
+    request: {
+      personaId,
+      turns: clean,
+      scenarioId: optionalString(scenarioId, COACH_LIMITS.maxPersonaIdChars),
+      academy: optionalString(academy, 48),
+      mode: optionalMode(mode),
+    },
+  };
 }
 
 export type CoachLineRequestCheck = { ok: true; request: CoachRequest & { cardId: string } } | { ok: false; message: string };

@@ -1,4 +1,4 @@
-import { COACH_LIMITS, type CoachErrorBody, type CoachResponse, type CoachTurn } from "./types";
+import { COACH_LIMITS, type CoachErrorBody, type CoachMode, type CoachResponse, type CoachTurn } from "./types";
 
 /**
  * Browser-side call to `POST /api/coach`. Never throws: callers get the tip or
@@ -24,7 +24,13 @@ export function fitCoachTurns(turns: readonly CoachTurn[]): CoachTurn[] {
   return fitted;
 }
 
-export async function requestCoachTip(personaId: string, turns: readonly CoachTurn[], signal?: AbortSignal): Promise<CoachResult> {
+export async function requestCoachTip(
+  personaId: string,
+  turns: readonly CoachTurn[],
+  signal?: AbortSignal,
+  options?: { scenarioId?: string; academy?: string; mode?: CoachMode },
+): Promise<CoachResult> {
+  if (options?.mode === "exam") return { ok: false, reason: "invalid" };
   const fitted = fitCoachTurns(turns);
   if (fitted.length === 0) return { ok: false, reason: "invalid" };
   const started = performance.now();
@@ -33,7 +39,13 @@ export async function requestCoachTip(personaId: string, turns: readonly CoachTu
     response = await fetch("/api/coach", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ personaId, turns: fitted }),
+      body: JSON.stringify({
+        personaId,
+        turns: fitted,
+        ...(options?.scenarioId ? { scenarioId: options.scenarioId } : {}),
+        ...(options?.academy ? { academy: options.academy } : {}),
+        ...(options?.mode ? { mode: options.mode } : {}),
+      }),
       cache: "no-store",
       signal,
     });

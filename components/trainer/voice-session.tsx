@@ -129,7 +129,6 @@ function VoiceSessionInner({ persona, voiceReady, voiceLabel, advisors, defaultA
   const startedAtRef = useRef<number | null>(null);
   const durationRef = useRef(0);
   const conversationIdRef = useRef<string | null>(null);
-  const persistedReportRef = useRef(false);
   const transcriptEndRef = useRef<HTMLLIElement>(null);
 
   // Live coaching: a playbook tip after each prospect turn, never blocking the call.
@@ -147,11 +146,17 @@ function VoiceSessionInner({ persona, voiceReady, voiceLabel, advisors, defaultA
     stop: stopCoach,
     reset: resetCoach,
     summary: coachSummary,
-  } = useLiveCoach({ personaId: persona.id, enabled: coachingOn && phase.kind === "live", getTurns: getCoachTurns });
+  } = useLiveCoach({
+    personaId: persona.id,
+    academy: "comercial",
+    mode: practiceMode,
+    enabled: effectiveCoachingOn && phase.kind === "live",
+    getTurns: getCoachTurns,
+  });
   const adaptedLine = useAdaptedLine({
     personaId: persona.id,
     tip: coachState.tip,
-    enabled: coachingOn && phase.kind === "live",
+    enabled: effectiveCoachingOn && phase.kind === "live",
     getTurns: getCoachTurns,
   });
   const toggleCoaching = useCallback(
@@ -396,7 +401,6 @@ function VoiceSessionInner({ persona, voiceReady, voiceLabel, advisors, defaultA
     setElapsed(0);
     startedAtRef.current = null;
     conversationIdRef.current = null;
-    persistedReportRef.current = false;
     resetCoach();
     go({ kind: "preparing" });
 
@@ -447,36 +451,6 @@ function VoiceSessionInner({ persona, voiceReady, voiceLabel, advisors, defaultA
   }, [go, resetCoach]);
 
   const advisor = advisors.find((item) => item.id === advisorId) ?? advisors[0];
-
-  useEffect(() => {
-    if (phase.kind !== "report" || persistedReportRef.current) return;
-    persistedReportRef.current = true;
-    const overallScore = weightedScore(phase.evaluation.scores);
-    void fetch("/api/sessions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        academy: "comercial",
-        mode: practiceMode,
-        advisorId,
-        personaId: persona.id,
-        durationSec: phase.durationSec,
-        outcome: phase.evaluation.outcome,
-        overallScore,
-        transcript: phase.transcript,
-        evaluation: phase.evaluation.scores,
-        improvements: phase.evaluation.improvements,
-        coachingSummary,
-      }),
-    })
-      .then((res) => {
-        if (!res.ok && res.status === 503) return;
-      })
-      .catch(() => {
-        // Fail silently so demo mode never breaks.
-      });
-  }, [phase, practiceMode, advisorId, persona.id, coachingSummary]);
-
   const detection = useMemo(() => detectCriteria(turns.filter((turn) => turn.role === "advisor").map((turn) => turn.text)), [turns]);
 
   if (phase.kind === "report" && advisor !== undefined) {

@@ -1,6 +1,6 @@
 import type { AtcCriterionId } from "@/lib/domain/atc-rubric";
 
-import type { CoachErrorBody, CoachTurn } from "./types";
+import type { CoachAiStatus, CoachContextSummary, CoachErrorBody, CoachMode, CoachSource, CoachTurn } from "./types";
 
 /**
  * Contrato del Modo Coaching en vivo para Simulador ATC (llamada entrante).
@@ -84,7 +84,13 @@ export type AtcCoachSignals = {
   missingProbabilities: Record<AtcCoachMissingStep, number>;
 };
 
-export type AtcCoachRequest = { scenarioId: string; turns: CoachTurn[] };
+export type AtcCoachRequest = {
+  scenarioId: string;
+  turns: CoachTurn[];
+  personaId?: string;
+  academy?: string;
+  mode?: CoachMode;
+};
 
 export type AtcCoachResponse = {
   primary: AtcCoachCard;
@@ -98,6 +104,10 @@ export type AtcCoachResponse = {
   };
   latencyMs: number;
   model: string;
+  source?: CoachSource;
+  aiStatus?: CoachAiStatus;
+  aiNotice?: string;
+  context?: CoachContextSummary;
 };
 
 export type { CoachErrorBody, CoachTurn };
