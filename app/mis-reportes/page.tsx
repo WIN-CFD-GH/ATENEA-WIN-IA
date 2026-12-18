@@ -262,6 +262,17 @@ export default function MisReportesPage() {
           </div>
         </Card>
       ) : null}
+
+      <Card
+        className="mt-xl"
+        eyebrow="Prioridad 8C · Retroalimentación Personalizada"
+        title="Fortalezas, brechas recurrentes y próxima práctica"
+        description="Consulta tu comparativa histórica, evidencia verificable de tus llamadas y el escenario recomendado para tu siguiente práctica."
+      >
+        <ButtonLink href="/mi-retroalimentacion" size="sm">
+          Abrir Mi Retroalimentación
+        </ButtonLink>
+      </Card>
     </RoleGuard>
   );
 }

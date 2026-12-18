@@ -59,3 +59,24 @@
   - `pnpm lint`: 0 errores, 0 advertencias.
   - `pnpm typecheck`: 0 errores.
   - `pnpm build`: compilación exitosa (`62/62` páginas estáticas generadas).
+
+
+---
+
+## RFC-0067 — Prioridad 8C: Retroalimentación Personalizada
+
+- **Fecha:** 2026-12-18
+- **Estado:** COMPLETADA
+- **Prioridad:** ALTA
+- **Componentes creados / modificados:**
+  - `lib/coach/personalized-feedback.ts` (nuevo): motor determinista de retroalimentación personalizada (`buildPersonalizedFeedback`) que analiza historial real (`practice_sessions`), fortalezas verificables, brechas recurrentes (`< 70` en 2+ prácticas), comparativa histórica (solo con 2+ sesiones) y recomendación de escenarios activos desde `public.scenarios`.
+  - `lib/coach/feedback-server.ts` (nuevo): consulta `practice_sessions`, `public.users` y `public.scenarios` en Supabase respetando segregación por academia y enriquecimiento opcional con GPT (`gpt-4o-mini`) con respaldo determinista ante `HTTP 429`.
+  - `app/api/feedback/me/route.ts` (nuevo): endpoint autenticado `GET /api/feedback/me` que devuelve la retroalimentación del asesor autenticado sin exponer datos de otros asesores.
+  - `components/coaching/personalized-feedback-view.tsx` (nuevo): vista reutilizable con tarjetas de Fortalezas, Brechas y recomendaciones, Evidencia verificable, Comparativa histórica y Próxima práctica sugerida.
+  - `app/mi-retroalimentacion/page.tsx` (nuevo) y `lib/nav/app-nav.ts`: nueva sección `"Mi Retroalimentación"` en Vista Asesor.
+  - `app/mis-reportes/page.tsx`: enlace directo a `/mi-retroalimentacion`.
+  - `app/coaching/[advisorId]/page.tsx`: integra la retroalimentación personalizada real del asesor usando su `primaryAcademy` y datos reales de Supabase.
+- **Validaciones técnicas:**
+  - `pnpm lint`: 0 errores, 0 advertencias.
+  - `pnpm typecheck`: 0 errores.
+  - `pnpm build`: compilación exitosa (`63/63` páginas estáticas generadas).

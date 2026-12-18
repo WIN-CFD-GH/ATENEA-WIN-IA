@@ -67,3 +67,21 @@
   - `pnpm typecheck`: PASSED (0 errores).
   - `pnpm build`: PASSED (`next build` exitoso, `62/62` páginas).
 - **Nota:** El bloqueo externo `HTTP 429` de OpenAI queda documentado y cubierto por el motor determinista hasta que se restablezca la cuota. Las pruebas de voz en vivo con ElevenLabs en producción requieren validación manual en navegador con micrófono real.
+
+
+---
+
+## RFC-0067 — Prioridad 8C: Retroalimentación Personalizada
+
+- **Fecha:** 2026-12-18
+- **Estado:** COMPLETADA
+- **Alcance ejecutado:**
+  1. **Historial real en Supabase:** `lib/coach/feedback-server.ts` consulta `public.practice_sessions`, `public.users` y `public.scenarios` (escenarios activos) sin utilizar resultados simulados.
+  2. **Identificación de brechas, fortalezas y evidencia:** `lib/coach/personalized-feedback.ts` evalúa los criterios oficiales de `RUBRIC` (Comercial) y `ATC_RUBRIC` (ATC), extrae citas verificables (`evaluation[].evidence` / `transcripts[]`), detecta errores recurrentes (`< 70` en 2+ sesiones) y recomienda escenarios activos de la misma academia.
+  3. **Comparativa histórica:** Calcula evolución entre la práctica anterior y la última únicamente cuando existen 2 o más prácticas registradas en la academia; con 0 o 1 práctica evita inventar tendencias.
+  4. **Vista Asesor y Vista Supervisor:** Se creó `/mi-retroalimentacion` (`Mi Retroalimentación`) en la navegación del asesor y se integró el análisis real por academia en `app/coaching/[advisorId]/page.tsx` para el supervisor.
+  5. **Integración GPT con respaldo determinista:** Cuando OpenAI no está disponible o devuelve `HTTP 429`, la síntesis opera con reglas oficiales sin bloquear reportes.
+- **Pruebas ejecutadas:**
+  - `pnpm lint`: PASSED (0 errores, 0 advertencias).
+  - `pnpm typecheck`: PASSED (0 errores).
+  - `pnpm build`: PASSED (`next build` exitoso, `63/63` páginas).
