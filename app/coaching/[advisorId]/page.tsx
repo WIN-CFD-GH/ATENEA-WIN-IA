@@ -4,11 +4,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { LineChart } from "@/components/charts/line-chart";
+import { PersonalizedFeedbackView } from "@/components/coaching/personalized-feedback-view";
 import { SameRubricChip, ScorePill } from "@/components/shared/domain-badges";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
+import { generateAdvisorFeedbackForAuthUser } from "@/lib/coach/feedback-server";
 import { assignPractice, skillGaps, strengths } from "@/lib/domain/coaching";
 import { RUBRIC, RUBRIC_BY_ID, weightedScore } from "@/lib/domain/rubric";
 import { formatDurationSeconds } from "@/lib/admin/users-types";
@@ -31,6 +33,15 @@ export default async function AdvisorPage({ params }: Params) {
   const { advisorId } = await params;
   const { authorized, advisor } = await loadSupervisorAdvisorById(advisorId);
   if (!authorized || advisor === null) notFound();
+
+  const feedbackPayload = advisor.authUserId
+    ? await generateAdvisorFeedbackForAuthUser({
+        authUserId: advisor.authUserId,
+        academy: advisor.primaryAcademy,
+        useAiSynthesis: false,
+      })
+    : null;
+  const personalizedFeedback = feedbackPayload?.reportsByAcademy?.[advisor.primaryAcademy] ?? null;
 
   const realTotal = advisor.callsAnalyzed > 0 ? weightedScore(advisor.realScores) : null;
   const practiceTotal = advisor.practiceSessions > 0 ? weightedScore(advisor.practiceScores) : null;
@@ -219,6 +230,12 @@ export default async function AdvisorPage({ params }: Params) {
           </p>
         </Card>
       </div>
+
+      {personalizedFeedback ? (
+        <section aria-label="Retroalimentación personalizada del asesor" className="pt-xl">
+          <PersonalizedFeedbackView report={personalizedFeedback} showPracticeCta={false} />
+        </section>
+      ) : null}
     </>
   );
 }
