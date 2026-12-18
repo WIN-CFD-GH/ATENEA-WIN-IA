@@ -332,8 +332,17 @@ export const APP_NAV_ITEMS: readonly AppNavItem[] = [
 /** The id of the page column, made inert while the narrow-screen drawer is open. */
 export const APP_CONTENT_ID = "app-content";
 
-export function getNavItemsForRole(role: RoleId): AppNavItem[] {
-  return APP_NAV_ITEMS.filter((item) => item.roles.includes(role));
+export function getNavItemsForRole(
+  role: RoleId,
+  academiasHabilitadas?: readonly AcademySlug[],
+): AppNavItem[] {
+  return APP_NAV_ITEMS.filter((item) => {
+    if (!item.roles.includes(role)) return false;
+    if (item.academy && Array.isArray(academiasHabilitadas) && academiasHabilitadas.length > 0) {
+      return academiasHabilitadas.includes(item.academy);
+    }
+    return true;
+  });
 }
 
 function matches(pathname: string, href: string): boolean {
